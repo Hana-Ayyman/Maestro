@@ -1,20 +1,11 @@
 @echo off
 rem Starts Maestro: every module in its own minimised window, then the app in Chrome.
-rem Stop it with stop-maestro.bat. Setup and details: "How to run" in TASKS.md.
+rem Stop it with stop-maestro.bat. First time on this computer: run setup.bat.
 cd /d "%~dp0"
 set "PY=%~dp0.venv\Scripts\python.exe"
 
-if not exist "%PY%" (
-  echo The Python environment is missing. In this folder, run once:
-  echo   python -m venv .venv
-  echo   .venv\Scripts\pip install -r requirements.txt
-  pause
-  exit /b 1
-)
-if not exist "ui\node_modules" (
-  echo Installing the web app packages, first run only...
-  call npm --prefix ui install
-)
+if not exist "%PY%" goto needsetup
+if not exist "ui\node_modules" goto needsetup
 
 rem A second copy would fight the first one for the camera and the ports.
 call "%~dp0stop-maestro.bat" quiet
@@ -41,3 +32,9 @@ if exist "%CHROME%" (
 ) else (
   start "" http://localhost:5173
 )
+exit /b 0
+
+:needsetup
+echo Maestro is not set up on this computer yet. Run setup.bat first.
+pause
+exit /b 1
