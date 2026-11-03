@@ -1,6 +1,6 @@
 # Maestro: context rules (Phase II agreement #3)
 
-**Owners:** Hana (UI) and Marwan (context logic). **Status:** proposal from Hana's side. Marwan, please confirm or change the rules, then we both build to this file.
+**Owners:** Hana (UI) and Marwan (context logic). **Status:** Confirmed by Marwan; no changes requested. These are the agreed context rules for the implementation.
 
 **Rubric item:** *Load Different Content based on Context* (2 pts).
 
