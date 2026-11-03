@@ -35,6 +35,7 @@ body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
 .cam .feed .person{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);width:110px;height:120px;border-radius:55px 55px 20px 20px;background:#2a2838}
 .cam .feed .head{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:46px;height:54px;border-radius:50%;background:#2f2c40}
 .cam .feed svg{position:absolute;inset:0}
+.cam .feed.live{height:184px;background:#000}
 .cam .stat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);padding:7px 4px 2px;font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
 .cam .stat b{color:var(--text)}

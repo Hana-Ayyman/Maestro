@@ -6,12 +6,12 @@ Maestro has two gesture modes.
 
 | | Hand mode (default) | Maestro mode (the fun one) |
 |---|---|---|
-| What you do | Hold a hand pose still | Conduct: draw shapes with your arm |
-| Tracked with | MediaPipe Hands (21 3D points per hand) | MediaPipe Pose (body skeleton, wrist path) |
-| Classified by | Which fingers are extended or curled | DollarPy ($P) on the path the wrist draws |
+| What you do | Hold a hand pose still | Conduct: draw shapes in the air with your index finger |
+| Tracked with | MediaPipe Hands (21 3D points per hand) | MediaPipe Hands (index fingertip path); MediaPipe Pose (body skeleton) gives the gesture zone |
+| Classified by | Which fingers are extended or curled | DollarPy ($P) on the path the fingertip draws |
 | Good for | Everyday use: precise, not tiring | Showing off; covers "classify the movement using DollarPy" in the rubric |
 
-**Switching modes:** hold the 🤟 "love you" sign (index and pinky up; the thumb is optional, so 🤘 works too) for 1.5 s. It works in both modes. The UI can also send `set_mode`, and pressing `m` in the module window works for testing. Every switch is announced with `mode_changed`.
+**Switching modes:** hold the 🤟 "love you" sign (index and pinky up; the thumb is optional, so 🤘 works too) for 1.5 s. It works in both modes. The UI can also send `set_mode`, and pressing `m` in the module window (`--window`) works for testing. Every switch is announced with `mode_changed`.
 
 ## Hand mode: 8 poses
 
@@ -32,13 +32,13 @@ The five circles in the top-right corner show which fingers the module sees as e
 
 Either hand works, at any distance. If both hands are in view, the closer (bigger) one is used. Direction is read from the finger itself, with ±45° of tolerance.
 
-## Maestro mode: 7 arm gestures
+## Maestro mode: 7 air gestures
 
-1. Raise your hand above the purple line on the preview (about chest height).
-2. Hold it still until the indicator turns green: **READY**.
-3. Draw the gesture with your arm, then stop. Stopping ends the gesture.
+1. Keep your hand above the purple line on the preview (about chest height). The line only appears when your shoulders are in view; without them there is no line.
+2. Hold your fingertip still until its circle turns green: **READY**.
+3. Draw the gesture with your index finger, then stop. Moving your whole hand works too.
 
-Lowering your arm, or letting your hand drop out of view, cancels a gesture. That way, raising or lowering your arm is never read as a swipe.
+A swipe ends as soon as your finger heads back the way it came, so you can swipe and return to the middle in one movement. Other shapes end when you stop. Dropping your hand below the line, or out of view for more than a quarter of a second, cancels a gesture. That way, raising or lowering your arm is never read as a swipe.
 
 | Name (socket value) | How to perform | Default action |
 |---|---|---|
@@ -56,7 +56,7 @@ Both modes cover the same core actions, so a user can stay in either one.
 
 - **Hand poses come from finger states.** Each finger is extended when its tip is clearly farther from the wrist than its middle joint is; a curled finger folds back towards the palm. The thumb is extended when its tip is away from where it rests in a fist. These compare distances inside the hand (in 3D), so they work at any angle, distance or hand size, without any templates. A first version matched hand poses with DollarPy templates instead. On a real webcam it recognised only the open palm reliably, because DollarPy compares point clouds without knowing which point is which finger.
 - **Direction is measured.** Thumb and pointing direction come from the finger's own line on screen. For swipes, DollarPy decides "horizontal line" and the movement decides left or right. ($P ignores which way a shape was drawn.)
-- **DollarPy is used where it fits:** classifying arm movement in Maestro mode, which is what the rubric item asks for.
+- **DollarPy is used where it fits:** classifying the movement in Maestro mode, which is what the rubric item asks for. The fingertip replaced the Pose wrist on 3 Nov 2026: a finger traces cleaner shapes and needs far less effort than swinging the arm.
 - **Offline tests (no camera).**
   - **Hand poses:** 900 simulated hands (tilted up to ±40°, either hand, sizes 0.4–1.6×, jittered, with depth noise) were 99.8% correct. The two misses were diagonal thumbs right at the 45° boundary.
   - **Arm gestures:** 280 noisy samples, none mistaken.

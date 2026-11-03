@@ -24,7 +24,7 @@ Each part is a separate program. They all talk through one socket server: TCP `1
 
 - **Two gesture modes.**
   - **Hand mode** (default): hold a hand pose still for 0.5 s.
-  - **Maestro mode**: draw a shape with your arm, classified by DollarPy.
+  - **Maestro mode**: draw a shape in the air with your index finger, classified by DollarPy.
 
   Hold 🤟 for 1.5 s to switch modes. The full list is in [`gestures.md`](Phase2_Mazen_MediaPipe/gestures.md).
 - **Gestures carry no user.** The server attaches the current Bluetooth user to each gesture.

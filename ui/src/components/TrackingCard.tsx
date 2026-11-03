@@ -1,10 +1,12 @@
 /**
  * Ported from the mockups' cam() (Phase 1 "webcam / hand-tracking indicator", top-right).
- * Phase II: the gesture module owns the webcam and shows the live skeleton in its own window,
- * so this card shows its *status* in the same frame: the mode badge where "LIVE · 30 fps"
- * was (Mazen asked for a badge next to the webcam indicator), the last recognised pose on
- * the skeleton, presence, the phone that signed the user in, and the server connection.
+ * Phase II: the gesture module owns the webcam and streams its annotated preview (live
+ * skeleton, mode, hold ring) to CAMERA_STREAM, shown here. Without the module (offline demo,
+ * Dev Simulator) the card falls back to the mockups' drawn hand, posed by the last gesture.
+ * Around it: the mode badge where "LIVE · 30 fps" was (Mazen asked for a badge next to the
+ * webcam indicator), presence, the phone that signed the user in, and the server connection.
  */
+import { useEffect, useState } from 'react'
 import { TIMING } from '../config/context'
 import { GESTURES, MODES, type GestureName } from '../config/gestures'
 import { useConnection } from '../store/connection'
@@ -33,6 +35,33 @@ function Hand({ x, y, s, pose }: { x: number; y: number; s: number; pose: Pose }
 
 const poseOf = (g: GestureName | undefined): Pose => (g === 'point_up' || g === 'point_down' ? 'point' : 'open')
 
+/** gesture_module.py's preview stream (video_stream.py). Local only. */
+const CAMERA = 'http://127.0.0.1:8766'
+const RETRY_MS = 3_000
+
+/**
+ * The live preview. Retries while the module is down. A stopped MJPEG stream just freezes on
+ * its last frame without an error, so while live it also pings the module and drops back to
+ * the drawn hand when the ping fails.
+ */
+function useCameraStream() {
+  const [attempt, setAttempt] = useState(0)
+  const [live, setLive] = useState(false)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!live) return setAttempt(a => a + 1)
+      fetch(`${CAMERA}/ping`, { mode: 'no-cors', cache: 'no-store' }).catch(() => setLive(false))
+    }, RETRY_MS)
+    return () => clearInterval(timer)
+  }, [live])
+  const img = (
+    <img key={attempt} src={`${CAMERA}/stream?a=${attempt}`} alt="Live camera with the tracked skeleton"
+      onLoad={() => setLive(true)} onError={() => setLive(false)}
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: live ? 'block' : 'none' }} />
+  )
+  return { img, live }
+}
+
 export function TrackingCard() {
   const mode = useSession(s => s.mode)
   const present = useSession(s => s.present)
@@ -42,6 +71,7 @@ export function TrackingCard() {
   const { bridge, server, contextLive } = useConnection()
   const user = useUser(userId)
   const fresh = useRecent(last?.at, TIMING.gestureFlashMs)
+  const camera = useCameraStream()
 
   const phone = userId && userId !== 'guest' && userId in nearby ? `📶 ${user?.name ?? userId}'s phone` : '📶 No phone'
   const others = Object.keys(nearby).filter(id => id !== userId).length
@@ -54,19 +84,20 @@ export function TrackingCard() {
 
   return (
     <div className="cam">
-      <div className="feed">
+      <div className={`feed${camera.live ? ' live' : ''}`}>
+        {camera.img}
         <div className="rec" style={{ background: mode === 'maestro' ? 'rgba(124,92,255,.85)' : 'rgba(0,0,0,.55)' }}>
           <E>{MODES[mode].emoji}</E>{MODES[mode].label.toUpperCase()}
         </div>
-        {present && <><div className="head" /><div className="person" /></>}
-        <svg viewBox="0 0 220 132">{present && <Hand x={150} y={118} s={1.05} pose={poseOf(last?.name)} />}</svg>
+        {present && !camera.live && <><div className="head" /><div className="person" /></>}
+        {!camera.live && <svg viewBox="0 0 220 132">{present && <Hand x={150} y={118} s={1.05} pose={poseOf(last?.name)} />}</svg>}
         {last && (
           <div key={last.at} className={fresh ? 'flash' : ''} style={{
             position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 14, display: 'grid', placeItems: 'center',
             background: fresh ? 'rgba(124,92,255,.35)' : 'rgba(0,0,0,.35)', fontSize: 30, opacity: fresh ? 1 : 0.55,
           }}><E>{GESTURES[last.name].emoji}</E></div>
         )}
-        {!present && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--warn)', fontWeight: 700, fontSize: 13 }}>Nobody in view</div>}
+        {!present && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--warn)', fontWeight: 700, fontSize: 13, background: camera.live ? 'rgba(0,0,0,.45)' : undefined }}>Nobody in view</div>}
       </div>
       <div className="stat">
         <span className="dot" style={{ background: col, boxShadow: `0 0 8px ${col}` }} />

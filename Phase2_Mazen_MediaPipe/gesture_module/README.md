@@ -3,7 +3,8 @@
 Rubric item: *Track Human Skeleton using MediaPipe and Classify the movement using DollarPy*.
 
 - **Hand mode (default):** webcam → MediaPipe Hands (21-point hand skeleton) → which fingers are extended → hand pose (fist, open palm, thumbs, pointing).
-- **Maestro mode:** webcam → MediaPipe Pose (body skeleton) → wrist path → DollarPy → arm gesture (swipes, circle, check, Z).
+- **Maestro mode:** webcam → MediaPipe Hands → index fingertip path → DollarPy → air gesture (swipes, circle, check, Z). MediaPipe Pose (body skeleton) gives the gesture zone and presence.
+- **Preview:** the annotated camera image is streamed to the web app's tracking card at `http://127.0.0.1:8766/stream` (local only). Add `--window` to also open it in an OpenCV window.
 - Both send `gesture_detected` over the socket. Hold 🤟 for 1.5 s to switch modes.
 
 ## Setup
@@ -21,10 +22,12 @@ pip install -r requirements.txt
 ```
 python gesture_module.py --no-socket   # try it alone
 python mock_server.py                  # test stub for the server (another terminal)
-python gesture_module.py               # connects to 127.0.0.1:65434
+python gesture_module.py               # connects to 127.0.0.1:65434; stop with Ctrl+C
+python gesture_module.py --window      # also show the preview window (m = mode, q = quit)
 python record_templates.py             # record your own arm gesture templates
 python test_hand_poses.py              # offline tests: hand poses
-python test_recognizer.py              # offline tests: arm gestures
+python test_recognizer.py              # offline tests: air gestures
+python test_video_stream.py            # offline tests: preview stream
 ```
 
 How to perform the gestures: see [../gestures.md](../gestures.md). Message format: see [../message-format.json](../message-format.json).
@@ -35,13 +38,14 @@ How to perform the gestures: see [../gestures.md](../gestures.md). Message forma
 |---|---|
 | `skeleton_tracker.py` | Runs MediaPipe Pose and Hands. Gives the body points and hand points in pixels (mirrored). |
 | `hand_poses.py` | `classify_hand` (finger states → pose) and `StaticPoseDetector` (fires after a still 0.5 s hold, ignoring short glitches) |
-| `gesture_recognizer.py` | `GestureSegmenter` (when an arm gesture starts and ends) and `GestureClassifier` (DollarPy) |
+| `gesture_recognizer.py` | `GestureSegmenter` (when an air gesture starts and ends) and `GestureClassifier` (DollarPy) |
 | `templates.py` | Built-in arm gesture templates drawn from geometry |
 | `gesture_module.py` | Main loop: camera, both modes, on-screen feedback, socket messages |
 | `socket_client.py` | Newline-delimited JSON client with automatic reconnect |
+| `video_stream.py` | Serves the preview to the web app as MJPEG on 127.0.0.1:8766 |
 | `record_templates.py` | Records arm gesture templates to `recorded_templates/maestro/` |
 | `mock_server.py` | **Test stub only.** Prints messages and answers gestures with `load_content` |
-| `test_hand_poses.py`, `test_recognizer.py` | Offline tests |
+| `test_hand_poses.py`, `test_recognizer.py`, `test_video_stream.py` | Offline tests |
 
 ## Notes
 

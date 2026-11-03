@@ -84,7 +84,7 @@ export function Help() {
             <div style={{ marginTop: 10, fontSize: 13.5, lineHeight: 1.75, color: 'var(--muted)' }}>
               Sit 0.5–1.5 m from the camera<br />
               Hand mode: hold a pose still for ½ s; a moving hand never fires<br />
-              Maestro mode: raise your hand above the line, wait for READY, draw, stop<br />
+              Maestro mode: hold your fingertip still until READY, then draw with your finger<br />
               Show the gesture again to repeat it
             </div>
           </div>

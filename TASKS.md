@@ -58,11 +58,12 @@ cd ui && npm install && npm run dev        # http://localhost:5173
 
 | Module | Command | Result |
 |---|---|---|
-| Server | `cd "Server - Ahmed" && python test_server.py` | 9 tests OK |
+| Server | `cd "Server - Ahmed" && python test_server.py` | 10 tests OK |
 | Context | `python -m unittest test_context -v` | 29 tests OK |
 | Bluetooth | `cd bluetooth_module && python test_presence.py` | 16 tests OK |
 | Hand poses | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_hand_poses.py` | 11 tests OK |
-| Arm gestures | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_recognizer.py` | 7 tests OK |
+| Air gestures | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_recognizer.py` | 10 tests OK |
+| Camera preview stream | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_video_stream.py` | 3 tests OK |
 
 **Testing without any modules.** The app runs on its own. The **Dev Simulator** panel (dev builds only) sends the same messages the modules send. Its keys:
 

@@ -1,8 +1,8 @@
 """DollarPy gesture classification for Maestro.
 
 Two parts:
-  * GestureSegmenter - decides when a gesture starts and ends, from the wrist
-    position the skeleton tracker gives us every frame.
+  * GestureSegmenter - decides when a gesture starts and ends, from the point
+    being tracked every frame (the index fingertip, see gesture_module.py).
   * GestureClassifier - matches a finished wrist path against templates with
     DollarPy ($P point-cloud recognizer) and returns the gesture name.
 
@@ -52,6 +52,12 @@ class SegmenterConfig:
     max_duration: float = 3.0
     speed_smoothing: float = 0.5        # EMA factor for the wrist speed
     preroll: int = 3                    # samples kept from before the start
+    lost_grace: float = 0.25            # tracking may drop this long mid-gesture (fast moves blur)
+    # Swipe-and-return: a straight stroke that turns back along itself ends at
+    # its far point, so the hand going back to the middle is not part of it.
+    return_back: float = 0.3            # moved back this fraction of the far distance
+    return_off_line: float = 0.25       # ...while staying this close to the stroke's line
+    return_straightness: float = 0.85   # the outward part must be this straight
 
 
 @dataclass
@@ -92,12 +98,17 @@ class GestureSegmenter:
         self._still_since = None
         self._start_t = None
 
-    def update(self, t, wrist, shoulder_mid=None, shoulder_width=None):
-        """Feed one frame. wrist=None means the wrist is not visible.
+    def update(self, t, wrist, shoulder_mid=None, shoulder_width=None, scale=None):
+        """Feed one frame. wrist is the tracked point, None when it is not visible.
 
-        Returns a Stroke when a gesture has just finished, otherwise None.
+        Distances and speeds are measured in `scale` pixels (default: the
+        shoulder width). The gesture zone needs the shoulders; without them
+        there is no zone. Returns a Stroke when a gesture has just finished.
         """
-        if wrist is None or not shoulder_width:
+        sw = scale or shoulder_width
+        if wrist is None or not sw:
+            if self.state == "recording" and self._prev and t - self._prev[0] < self.cfg.lost_grace:
+                return None
             self._prev = None
             self._speed = 0.0
             self.trail.clear()
@@ -105,8 +116,11 @@ class GestureSegmenter:
             return None
 
         x, y = wrist
-        sw = shoulder_width
-        zone_y = shoulder_mid[1] + self.cfg.zone_below_shoulders * sw
+        if shoulder_mid is not None and shoulder_width:
+            zone_y = shoulder_mid[1] + self.cfg.zone_below_shoulders * shoulder_width
+            exit_y = zone_y + self.cfg.exit_margin * shoulder_width
+        else:
+            zone_y = exit_y = math.inf
 
         if self._prev is not None and t > self._prev[0]:
             dt = t - self._prev[0]
@@ -144,13 +158,17 @@ class GestureSegmenter:
         elif self.state == "recording":
             self.points.append((x, y))
             self._scales.append(sw)
-            if y > zone_y + self.cfg.exit_margin * sw:
+            if y > exit_y:
                 # Hand dropped out of the zone: the user is lowering the arm.
                 self.reset("out")
                 return None
             if t - self._start_t > self.cfg.max_duration:
                 self.reset("arming")
                 return None
+            far = self._return_point(sw)
+            if far is not None:
+                self.points = self.points[: far + 1]
+                return self._finish(t)
             if still:
                 self._still_since = self._still_since or t
                 if t - self._still_since >= self.cfg.stop_time:
@@ -172,6 +190,27 @@ class GestureSegmenter:
         if path_length(points) / scale < self.cfg.min_path:
             return None
         return Stroke(points, duration, scale)
+
+    def _return_point(self, scale):
+        """Index of the far end if the stroke is a straight line turning back on itself."""
+        pts = self.points
+        if len(pts) < 4:
+            return None
+        start = pts[0]
+        far = max(range(len(pts)), key=lambda i: math.dist(start, pts[i]))
+        reach = math.dist(start, pts[far])
+        if reach / scale < self.cfg.min_path or far == len(pts) - 1:
+            return None
+        here = pts[-1]
+        if reach - math.dist(start, here) < self.cfg.return_back * reach:
+            return None
+        if reach / (path_length(pts[: far + 1]) or 1) < self.cfg.return_straightness:
+            return None                                   # curved on the way out: circle, check
+        (x0, y0), (x1, y1) = start, pts[far]
+        off_line = abs((x1 - x0) * (here[1] - y0) - (y1 - y0) * (here[0] - x0)) / reach
+        if off_line > self.cfg.return_off_line * reach:
+            return None                                   # turned a corner: Z
+        return far
 
     @staticmethod
     def _trim_tail(points, eps=2.0):

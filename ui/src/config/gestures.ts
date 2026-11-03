@@ -41,7 +41,7 @@ export const MODE_SWITCH = { emoji: '🤟', label: 'Hold 1.5s', how: 'Love-you s
 
 export const MODES: Record<Mode, { emoji: string; label: string; toast: string }> = {
   hand: { emoji: '✋', label: 'Hand mode', toast: 'Hand mode: hold a pose still' },
-  maestro: { emoji: '🎼', label: 'Maestro mode', toast: 'Maestro mode: conduct with your arm' },
+  maestro: { emoji: '🎼', label: 'Maestro mode', toast: 'Maestro mode: draw with your finger' },
 }
 
 /** What a gesture means, independent of mode: the hand / Maestro pairs of context-rules §2.5. */

@@ -135,8 +135,45 @@ class SegmenterTest(unittest.TestCase):
         for i, w in enumerate(frames):
             seg.update(i / FPS, w, self.SHOULDER, self.WIDTH)
         self.assertEqual(seg.state, "recording")
-        seg.update(len(frames) / FPS, None)
+        t = len(frames) / FPS
+        seg.update(t, None)
+        self.assertEqual(seg.state, "recording")             # a dropped frame or two is tolerated
+        seg.update(t + seg.cfg.lost_grace + 0.05, None)
         self.assertEqual(seg.state, "out")
+
+    def test_swipe_then_return_is_one_swipe(self):
+        """The hand goes back to the middle straight after the swipe, without stopping."""
+        mid, left = (420, 280), (180, 280)
+        path = (self.hold(mid, 0.5) + self.move(mid, left, 0.3) + self.move(left, mid, 0.3)
+                + self.hold(mid, 0.6))
+        strokes = self.run_frames(path)
+        self.assertEqual(len(strokes), 1)
+        self.assertEqual(GestureClassifier().classify(strokes[0]).name, "swipe_left")
+        self.assertLess(strokes[0].points[-1][0], 260)        # the stroke ends at the far end
+
+    def test_return_cut_keeps_circle_and_z(self):
+        clf = GestureClassifier()
+        c, r = (320, 200), 110
+        circle = [(c[0] + r * math.cos(2 * math.pi * i / 30), c[1] + r * math.sin(2 * math.pi * i / 30))
+                  for i in range(31)]
+        z = [(200, 120), (440, 120), (200, 300), (440, 300)]
+        for name, corners, seconds in (("circle", circle, 0.04), ("z", z, 0.3)):
+            path = self.hold(corners[0], 0.5)
+            for a, b in zip(corners, corners[1:]):
+                path += self.move(a, b, seconds)
+            path += self.hold(corners[-1], 0.6)
+            strokes = self.run_frames(path)
+            self.assertEqual(len(strokes), 1, name)
+            self.assertEqual(clf.classify(strokes[0]).name, name)
+
+    def test_fingertip_without_body(self):
+        """Fingertip input: no shoulders in view, distances measured in `scale`."""
+        seg = GestureSegmenter()
+        a, b = (300, 250), (420, 250)
+        path = self.hold(a, 0.5) + self.move(a, b, 0.25) + self.hold(b, 0.5)
+        strokes = [s for i, p in enumerate(path) if (s := seg.update(i / FPS, p, None, None, scale=90))]
+        self.assertEqual(len(strokes), 1)
+        self.assertEqual(GestureClassifier().classify(strokes[0]).name, "swipe_right")
 
 
 def confusion_report(per_class=40, seed=11):
