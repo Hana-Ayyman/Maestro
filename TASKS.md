@@ -61,7 +61,7 @@ cd ui && npm install && npm run dev        # http://localhost:5173
 | Server | `cd "Server - Ahmed" && python test_server.py` | 10 tests OK |
 | Context | `python -m unittest test_context -v` | 29 tests OK |
 | Bluetooth | `cd bluetooth_module && python test_presence.py` | 16 tests OK |
-| Hand poses | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_hand_poses.py` | 11 tests OK |
+| Hand poses | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_hand_poses.py` | 12 tests OK |
 | Air gestures | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_recognizer.py` | 10 tests OK |
 | Camera preview stream | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_video_stream.py` | 3 tests OK |
 

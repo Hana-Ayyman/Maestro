@@ -99,6 +99,7 @@ def classify_hand(hand, cfg=None):
 class PoseConfig:
     hold: float = 0.5           # seconds a pose must be held before it fires
     switch_hold: float = 1.5    # longer for the mode switch, so it is never accidental
+    fist_hold: float = 1.0      # longer for Back: a hand closing between poses passes through a fist
     grace: float = 0.25         # misreads / lost frames shorter than this are ignored
     release: float = 0.3        # a pose must be gone this long before it can fire again
     cooldown: float = 0.8       # minimum gap between any two fired poses
@@ -127,7 +128,9 @@ class StaticPoseDetector:
         self._speed = 0.0
 
     def hold_time(self, name):
-        return self.cfg.switch_hold if name == MODE_SWITCH else self.cfg.hold
+        if name == MODE_SWITCH:
+            return self.cfg.switch_hold
+        return self.cfg.fist_hold if name == "fist" else self.cfg.hold
 
     def update(self, t, name, wrist=None, size=None):
         """name = pose read this frame (None = no hand / no pose). Returns a pose name when it fires."""

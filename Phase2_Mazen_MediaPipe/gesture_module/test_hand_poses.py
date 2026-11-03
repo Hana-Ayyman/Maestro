@@ -106,8 +106,8 @@ class DetectorTest(unittest.TestCase):
         return [name] * int(seconds * self.FPS)
 
     def test_fires_once_after_hold(self):
-        fired = self.run_frames(self.frames("fist", 3))
-        self.assertEqual([n for _, n in fired], ["fist"])
+        fired = self.run_frames(self.frames("open_palm", 3))
+        self.assertEqual([n for _, n in fired], ["open_palm"])
         self.assertAlmostEqual(fired[0][0], 0.5, delta=0.05)
 
     def test_short_flash_does_not_fire(self):
@@ -135,6 +135,13 @@ class DetectorTest(unittest.TestCase):
     def test_switching_pose_fires_the_new_one(self):
         names = self.frames("thumb_up", 1) + self.frames("thumb_down", 1)
         self.assertEqual([n for _, n in self.run_frames(names)], ["thumb_up", "thumb_down"])
+
+    def test_fist_needs_longer_hold(self):
+        """A hand closing on its way between poses passes through a fist: that must not mean Back."""
+        self.assertEqual(self.run_frames(self.frames("fist", 0.8)), [])
+        fired = self.run_frames(self.frames("fist", 2))
+        self.assertEqual([n for _, n in fired], ["fist"])
+        self.assertAlmostEqual(fired[0][0], 1.0, delta=0.05)
 
     def test_mode_switch_needs_longer_hold(self):
         self.assertEqual(self.run_frames(self.frames("love_you", 1.2)), [])

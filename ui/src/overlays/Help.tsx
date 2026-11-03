@@ -83,7 +83,7 @@ export function Help() {
             <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: 'var(--warn)' }}>TRACKING TIPS</div>
             <div style={{ marginTop: 10, fontSize: 13.5, lineHeight: 1.75, color: 'var(--muted)' }}>
               Sit 0.5–1.5 m from the camera<br />
-              Hand mode: hold a pose still for ½ s; a moving hand never fires<br />
+              Hand mode: hold a pose still for ½ s (the fist for 1 s); a moving hand never fires<br />
               Maestro mode: hold your fingertip still until READY, then draw with your finger<br />
               Show the gesture again to repeat it
             </div>

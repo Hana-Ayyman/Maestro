@@ -15,7 +15,7 @@ Maestro has two gesture modes.
 
 ## Hand mode: 8 poses
 
-Hold the pose still. A ring fills around your hand and the pose fires after **0.5 s**. Holding it longer does not repeat it; drop your hand (or change pose) and show it again to repeat. A moving hand never fires. Misreads shorter than 0.25 s are ignored, so a flickering reading does not restart the hold.
+Hold the pose still. A ring fills around your hand and the pose fires after **0.5 s**. The fist (Back) needs **1 s**, because a hand closing on its way between other poses briefly makes a fist. Holding it longer does not repeat it; drop your hand (or change pose) and show it again to repeat. A moving hand never fires. Misreads shorter than 0.25 s are ignored, so a flickering reading does not restart the hold.
 
 The five circles in the top-right corner show which fingers the module sees as extended (T I M R P = thumb, index, middle, ring, pinky). If a pose isn't recognised, check them first.
 
@@ -67,6 +67,6 @@ Both modes cover the same core actions, so a user can stay in either one.
 
 ## Tuning
 
-- **Hand poses:** thresholds are in `hand_poses.HandConfig`, and timing (0.5 s hold, 1.5 s mode switch, 0.25 s glitch allowance) in `hand_poses.PoseConfig`.
+- **Hand poses:** thresholds are in `hand_poses.HandConfig`, and timing (0.5 s hold, 1 s fist, 1.5 s mode switch, 0.25 s glitch allowance) in `hand_poses.PoseConfig`.
 - **Arm gestures:** the DollarPy threshold is `--min-score 0.40`. Recording 3–5 samples per gesture with `record_templates.py` adapts it to your arm and camera.
 - **Arm:** Maestro mode uses the right arm by default; pass `--hand left` for the left arm.
