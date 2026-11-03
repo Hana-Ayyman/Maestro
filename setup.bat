@@ -1,35 +1,36 @@
 @echo off
-rem Sets Maestro up after cloning: Python environment, Python packages, web app
-rem packages, and desktop shortcuts. Safe to run again at any time.
+rem Sets Maestro up after cloning: installs Python and Node.js if they are missing,
+rem then the Python environment, all packages, and desktop shortcuts.
+rem Safe to run again at any time.
 cd /d "%~dp0"
 echo.
 echo === Maestro setup ===
 echo.
 
 rem --- 1. Python 3.10 - 3.12 (bleak needs 3.10+, this mediapipe needs 3.12 or older)
-set "PYEXE="
-for %%v in (3.12 3.11 3.10) do (
-  if not defined PYEXE (
-    py -%%v -c "import sys" >nul 2>&1 && set "PYEXE=py -%%v"
-  )
+call :find_python
+if not defined PYEXE (
+  echo [1/5] Python 3.10-3.12 not found. Installing Python 3.12, this takes a few minutes...
+  call :winget Python.Python.3.12 --scope user
+  call :find_python
 )
 if not defined PYEXE (
-  python -c "import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 12) else 1)" >nul 2>&1 && set "PYEXE=python"
-)
-if not defined PYEXE (
-  echo Python 3.10, 3.11 or 3.12 is needed and was not found.
-  echo Install it, for example:  winget install Python.Python.3.12
-  echo then run setup.bat again.
+  echo Python could not be installed automatically.
+  echo Install Python 3.12 from https://www.python.org/downloads/ and run setup.bat again.
   goto fail
 )
-echo [1/5] Python found: %PYEXE%
+echo [1/5] Python: %PYEXE%
 
 rem --- 2. Node.js 18+ for the web app
-node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)" >nul 2>&1
+call :find_node
 if errorlevel 1 (
-  echo Node.js 18 or newer is needed and was not found.
-  echo Install it, for example:  winget install OpenJS.NodeJS.LTS
-  echo then open a new terminal and run setup.bat again.
+  echo [2/5] Node.js 18+ not found. Installing Node.js LTS, Windows may ask for permission...
+  call :winget OpenJS.NodeJS.LTS
+  call :find_node
+)
+if errorlevel 1 (
+  echo Node.js could not be installed automatically.
+  echo Install the LTS version from https://nodejs.org/ and run setup.bat again.
   goto fail
 )
 echo [2/5] Node.js found
@@ -58,10 +59,12 @@ powershell -NoProfile -Command "$s = New-Object -ComObject WScript.Shell; $d = [
 echo [5/5] Desktop shortcuts: Maestro and Stop Maestro
 
 echo.
-echo Done. Double-click "Maestro" on the desktop (or start-maestro.bat) to run it.
+echo Setup finished. From now on, start Maestro with the "Maestro" icon on the desktop.
 echo Sign in with your phone: see "Set up your phone for sign-in" in TASKS.md.
 echo.
-pause
+echo Press any key to start Maestro now, or close this window to start it later.
+pause >nul
+call "%~dp0start-maestro.bat"
 exit /b 0
 
 :fail
@@ -70,3 +73,41 @@ echo Setup did not finish. Read the message above, fix it, and run setup.bat aga
 echo.
 pause
 exit /b 1
+
+
+rem Sets PYEXE to a supported Python, or leaves it empty. A Python installed a
+rem moment ago is not on PATH in this window yet, so its folder is checked too.
+:find_python
+set "PYEXE="
+for %%v in (3.12 3.11 3.10) do (
+  if not defined PYEXE (
+    py -%%v -c "import sys" >nul 2>&1 && set "PYEXE=py -%%v"
+  )
+)
+if not defined PYEXE (
+  python -c "import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 12) else 1)" >nul 2>&1 && set "PYEXE=python"
+)
+for %%v in (312 311 310) do (
+  if not defined PYEXE (
+    if exist "%LOCALAPPDATA%\Programs\Python\Python%%v\python.exe" set PYEXE="%LOCALAPPDATA%\Programs\Python\Python%%v\python.exe"
+  )
+)
+exit /b 0
+
+rem Errorlevel 0 when Node.js 18+ works. Adds the default install folder to PATH,
+rem for a Node.js installed a moment ago.
+:find_node
+if exist "%ProgramFiles%\nodejs\node.exe" set "PATH=%ProgramFiles%\nodejs;%PATH%"
+node -e "process.exit(+process.versions.node.split('.')[0] >= 18 ? 0 : 1)" >nul 2>&1
+exit /b %errorlevel%
+
+rem Installs a package with winget (built into Windows 10 and 11). Success is
+rem checked afterwards by looking for the program, not by winget's exit code.
+:winget
+where winget >nul 2>&1
+if errorlevel 1 (
+  echo winget is not available on this computer, so %1 cannot be installed automatically.
+  exit /b 1
+)
+winget install -e --id %1 %2 %3 --accept-package-agreements --accept-source-agreements --disable-interactivity
+exit /b 0

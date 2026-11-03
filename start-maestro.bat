@@ -3,6 +3,8 @@ rem Starts Maestro: every module in its own minimised window, then the app in Ch
 rem Stop it with stop-maestro.bat. First time on this computer: run setup.bat.
 cd /d "%~dp0"
 set "PY=%~dp0.venv\Scripts\python.exe"
+rem A Node.js that setup.bat just installed may not be on PATH until the next sign-in.
+if exist "%ProgramFiles%\nodejs\node.exe" set "PATH=%ProgramFiles%\nodejs;%PATH%"
 
 if not exist "%PY%" goto needsetup
 if not exist "ui\node_modules" goto needsetup

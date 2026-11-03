@@ -60,7 +60,7 @@ The gesture, Bluetooth and UI folders have their own README with details.
 
 ## Quick start
 
-You need Node 18+ and Python 3.10–3.12. After cloning, on Windows, double-click **`setup.bat`** once: it creates the Python environment, installs everything, and puts **Maestro** and **Stop Maestro** shortcuts on the desktop. By hand: `python -m venv .venv`, activate it, `pip install -r requirements.txt`, then `npm install` in `ui/`. The web app also runs on its own, with a Dev Simulator panel that sends fake module messages:
+After cloning, on Windows, double-click **`setup.bat`** once. It installs Python 3.12 and Node.js if they are missing (with winget, built into Windows), creates the Python environment, installs every package, and puts **Maestro** and **Stop Maestro** shortcuts on the desktop. Maestro needs Python 3.10–3.12 and Node 18+. By hand: `python -m venv .venv`, activate it, `pip install -r requirements.txt`, then `npm install` in `ui/`. The web app also runs on its own, with a Dev Simulator panel that sends fake module messages:
 
 ```
 cd ui && npm install && npm run dev        # http://localhost:5173
