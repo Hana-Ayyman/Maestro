@@ -1,0 +1,507 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "maestro/message-format.json",
+  "title": "Maestro socket message",
+  "description": "Every message between Maestro modules. Transport: TCP to the socket server (default 127.0.0.1:65434). Framing: one JSON object per line, UTF-8, terminated by \\n (newline-delimited JSON, not pickle, so the C# / web UI can read it too). The first message a module sends after connecting is 'hello'. Fields: type = message kind; source = which module sent it; ts = Unix time in seconds (float) when the event happened; data = the type-specific payload below. Receivers ignore fields they do not know, so new optional fields can be added without breaking anyone.",
+  "type": "object",
+  "required": [
+    "type",
+    "source",
+    "ts",
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "hello",
+        "gesture_detected",
+        "mode_changed",
+        "set_mode",
+        "presence_changed",
+        "user_discovered",
+        "user_lost",
+        "load_content"
+      ]
+    },
+    "source": {
+      "description": "gesture = Mazen's skeleton/DollarPy module, bluetooth = Adel's module, server = Ahmed's socket server, context = Marwan's context logic, ui = Hana's interface.",
+      "enum": [
+        "gesture",
+        "bluetooth",
+        "server",
+        "context",
+        "ui"
+      ]
+    },
+    "ts": {
+      "type": "number"
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "hello"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/hello"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "gesture_detected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gesture"
+          },
+          "data": {
+            "$ref": "#/$defs/gesture_detected"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "mode_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gesture"
+          },
+          "data": {
+            "$ref": "#/$defs/mode_changed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "set_mode"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/set_mode"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "presence_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "gesture"
+          },
+          "data": {
+            "$ref": "#/$defs/presence_changed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "user_discovered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "bluetooth"
+          },
+          "data": {
+            "$ref": "#/$defs/user_discovered"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "user_lost"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "bluetooth"
+          },
+          "data": {
+            "$ref": "#/$defs/user_lost"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "load_content"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/load_content"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "hello": {
+      "description": "Sent once by each module right after it connects, so the server knows who is on the socket.",
+      "type": "object",
+      "required": [
+        "module"
+      ],
+      "properties": {
+        "module": {
+          "enum": [
+            "gesture",
+            "bluetooth",
+            "context",
+            "ui"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "description": "Message-format version the module speaks. Currently 1."
+        }
+      }
+    },
+    "gesture_detected": {
+      "description": "A recognised gesture. In hand mode it is a static hand pose (MediaPipe Hands, read from which fingers are extended), sent once when the pose has been held for 0.5 s. In Maestro mode it is an arm movement (MediaPipe Pose + DollarPy). Carries no user: the server pairs it with the current user from Bluetooth.",
+      "type": "object",
+      "required": [
+        "gesture",
+        "mode"
+      ],
+      "properties": {
+        "gesture": {
+          "description": "Names from gestures.md: the first 8 come from hand mode, the last 7 from Maestro mode.",
+          "enum": [
+            "open_palm",
+            "fist",
+            "thumb_up",
+            "thumb_down",
+            "thumb_left",
+            "thumb_right",
+            "point_up",
+            "point_down",
+            "swipe_left",
+            "swipe_right",
+            "swipe_up",
+            "swipe_down",
+            "circle",
+            "check",
+            "z"
+          ]
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Maestro mode only: DollarPy match score, 1 = perfect."
+        },
+        "mode": {
+          "enum": [
+            "hand",
+            "maestro"
+          ],
+          "description": "Which mode produced the gesture."
+        },
+        "hand": {
+          "enum": [
+            "right",
+            "left"
+          ],
+          "description": "Maestro mode only: the arm being tracked."
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Hold time (hand mode) or drawing time (Maestro mode)."
+        }
+      }
+    },
+    "mode_changed": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "hand",
+            "maestro"
+          ]
+        }
+      },
+      "description": "The gesture module switched mode (love-you sign held 1.5 s, or a set_mode request). Also sent right after connecting, so everyone knows the current mode."
+    },
+    "set_mode": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "hand",
+            "maestro"
+          ]
+        }
+      },
+      "description": "Ask the gesture module to switch mode, e.g. from a button in the UI. The module answers with mode_changed."
+    },
+    "presence_changed": {
+      "description": "A person (body or hand) appeared in, or left, the camera view (nothing seen for 2 s). Context input for 'nobody here -> pause'.",
+      "type": "object",
+      "required": [
+        "present"
+      ],
+      "properties": {
+        "present": {
+          "type": "boolean"
+        }
+      }
+    },
+    "user_discovered": {
+      "description": "A known user's Bluetooth device was found nearby.",
+      "type": "object",
+      "required": [
+        "user_id",
+        "device_address"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "Maestro user id, e.g. 'U3'."
+        },
+        "name": {
+          "type": "string"
+        },
+        "device_name": {
+          "type": "string"
+        },
+        "device_address": {
+          "type": "string",
+          "description": "Bluetooth MAC, e.g. 'AA:BB:CC:DD:EE:FF'."
+        },
+        "rssi": {
+          "type": "integer",
+          "description": "Signal strength in dBm; closer to 0 = nearer."
+        }
+      }
+    },
+    "user_lost": {
+      "description": "A previously discovered device has not been seen for a while.",
+      "type": "object",
+      "required": [
+        "user_id"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "device_address": {
+          "type": "string"
+        }
+      }
+    },
+    "load_content": {
+      "description": "Tells the UI which screen / content to show. Produced by the context logic, routed by the server to the UI.",
+      "type": "object",
+      "required": [
+        "screen"
+      ],
+      "properties": {
+        "screen": {
+          "description": "Screens from Phase 1 section 1.10.",
+          "enum": [
+            "users",
+            "home",
+            "now_playing",
+            "search",
+            "library",
+            "playlist",
+            "add_to_playlist",
+            "help"
+          ]
+        },
+        "user_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "description": "Optional player command to run along with the screen change.",
+          "enum": [
+            "play_pause",
+            "next_track",
+            "previous_track",
+            "volume_up",
+            "volume_down",
+            "like",
+            "unlike",
+            "back",
+            "none"
+          ]
+        },
+        "content": {
+          "type": "object",
+          "description": "Free-form screen data, e.g. {\"playlist\": \"Chill\"}."
+        },
+        "trigger": {
+          "type": "object",
+          "description": "What caused this, for logging and the UI toast.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "gesture",
+                "user",
+                "presence",
+                "manual"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "type": "hello",
+      "source": "gesture",
+      "ts": 1793635200.0,
+      "data": {
+        "module": "gesture",
+        "version": 1
+      }
+    },
+    {
+      "type": "gesture_detected",
+      "source": "gesture",
+      "ts": 1793635201.42,
+      "data": {
+        "gesture": "thumb_right",
+        "mode": "hand",
+        "duration_ms": 500
+      }
+    },
+    {
+      "type": "gesture_detected",
+      "source": "gesture",
+      "ts": 1793635230.1,
+      "data": {
+        "gesture": "circle",
+        "score": 0.62,
+        "mode": "maestro",
+        "hand": "right",
+        "duration_ms": 900
+      }
+    },
+    {
+      "type": "mode_changed",
+      "source": "gesture",
+      "ts": 1793635220.0,
+      "data": {
+        "mode": "maestro"
+      }
+    },
+    {
+      "type": "set_mode",
+      "source": "ui",
+      "ts": 1793635219.0,
+      "data": {
+        "mode": "hand"
+      }
+    },
+    {
+      "type": "presence_changed",
+      "source": "gesture",
+      "ts": 1793635260.0,
+      "data": {
+        "present": false
+      }
+    },
+    {
+      "type": "user_discovered",
+      "source": "bluetooth",
+      "ts": 1793635199.0,
+      "data": {
+        "user_id": "U3",
+        "name": "Mazen",
+        "device_name": "Mazen's Phone",
+        "device_address": "AA:BB:CC:DD:EE:FF",
+        "rssi": -58
+      }
+    },
+    {
+      "type": "user_lost",
+      "source": "bluetooth",
+      "ts": 1793635500.0,
+      "data": {
+        "user_id": "U3",
+        "device_address": "AA:BB:CC:DD:EE:FF"
+      }
+    },
+    {
+      "type": "load_content",
+      "source": "server",
+      "ts": 1793635201.45,
+      "data": {
+        "screen": "now_playing",
+        "user_id": "U3",
+        "action": "next_track",
+        "content": {},
+        "trigger": {
+          "kind": "gesture",
+          "value": "swipe_right"
+        }
+      }
+    }
+  ]
+}
