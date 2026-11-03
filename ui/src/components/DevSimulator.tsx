@@ -1,0 +1,138 @@
+/**
+ * DEV TOOL, not part of the product, and left out of production builds (import.meta.env.DEV).
+ * Fires every message the Python modules send, so every screen and state can be tested
+ * with no camera, Bluetooth or server.
+ *
+ * Keys (current mode's gesture): arrows = move/skip/volume · Enter = 👍/✓ · Space = ✋/⭕ ·
+ * Backspace or Esc = ✊/Z · Delete = 👎 · M = 🤟 mode switch · P = presence · 1–5 = phones U1–U5.
+ */
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { GESTURES, HAND_GESTURES, MAESTRO_GESTURES, MODES, gesturesFor, type GestureName, type Intent } from '../config/gestures'
+import { inputBus, type Origin } from '../input/inputBus'
+import type { MaestroMessage } from '../input/messages'
+import { mockInput } from '../input/mockAdapter'
+import { BRIDGE_URL } from '../input/wsAdapter'
+import { useConnection } from '../store/connection'
+import { useSession } from '../store/session'
+
+export const SIM_WIDTH = 340
+const PHONES: [string, string, number][] = [['U1', 'Adel', -70], ['U2', 'Hana', -61], ['U3', 'Mazen', -66], ['U4', 'Marwan', -72], ['U5', 'Ahmed', -75]]
+const KEYS: Record<string, Intent> = {
+  ArrowRight: 'right', ArrowLeft: 'left', ArrowUp: 'up', ArrowDown: 'down',
+  Enter: 'yes', ' ': 'play_pause', Backspace: 'back', Escape: 'back', Delete: 'unlike',
+}
+
+function fireIntent(intent: Intent) {
+  const g = gesturesFor(intent, useSession.getState().mode)[0]
+  if (g) mockInput.gesture(g)
+}
+
+function togglePhone(id: string, rssi: number) {
+  if (id in useSession.getState().nearby) mockInput.userLost(id)
+  else mockInput.userDiscovered(id, rssi)
+}
+
+const summary = (m: MaestroMessage) => {
+  const d = m.data as Record<string, unknown>
+  switch (m.type) {
+    case 'gesture_detected': return `${d.gesture} (${d.mode})`
+    case 'load_content': return `${d.screen}${d.action && d.action !== 'none' ? ` · ${d.action}` : ''}${d.user_id !== undefined ? ` · ${d.user_id}` : ''}`
+    case 'user_discovered': case 'user_lost': return String(d.user_id)
+    default: return JSON.stringify(d)
+  }
+}
+
+export function DevSimulator({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const mode = useSession(s => s.mode)
+  const present = useSession(s => s.present)
+  const nearby = useSession(s => s.nearby)
+  const { bridge, server, contextLive } = useConnection()
+  const [feed, setFeed] = useState<{ id: number; origin: Origin; m: MaestroMessage }[]>([])
+
+  useEffect(() => {
+    let n = 0
+    return inputBus.subscribeAll((m, origin) => setFeed(f => [{ id: n++, origin, m }, ...f].slice(0, 12)))
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (KEYS[e.key]) { e.preventDefault(); fireIntent(KEYS[e.key]) }
+      else if (e.key === 'm' || e.key === 'M') mockInput.switchMode()
+      else if (e.key === 'p' || e.key === 'P') mockInput.presence(!useSession.getState().present)
+      else if (/^[1-5]$/.test(e.key)) {
+        const [id, , rssi] = PHONES[Number(e.key) - 1]
+        togglePhone(id, rssi)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const btn = 'rounded-lg bg-panel2 border border-line px-2 py-1.5 text-[12px] font-semibold hover:border-accent text-left'
+  const GestureButton = ({ g }: { g: GestureName }) => (
+    <button className={btn} onClick={() => mockInput.gesture(g)} title={GESTURES[g].how}>
+      <span className="emoji">{GESTURES[g].emoji}</span> {g}
+    </button>
+  )
+
+  if (!open) {
+    return <button onClick={onToggle} className="fixed right-3 bottom-3 z-50 rounded-full bg-warn text-black font-extrabold text-xs px-3 py-2 shadow-lg">DEV ◀</button>
+  }
+  return (
+    <aside className="fixed right-0 top-0 bottom-0 z-50 overflow-y-auto bg-[#101118] border-l border-line text-text p-3 space-y-3" style={{ width: SIM_WIDTH }}>
+      <div className="flex items-center gap-2">
+        <span className="rounded bg-warn text-black text-[11px] font-extrabold px-2 py-0.5">DEV TOOL</span>
+        <b className="text-sm">Input simulator</b>
+        <button onClick={onToggle} className="ml-auto text-muted text-xs">hide ▶</button>
+      </div>
+      <p className="text-[11px] text-muted leading-snug">Not part of the product. Sends the same messages as the gesture and Bluetooth modules. Keys: arrows, Enter, Space, Backspace, Delete, M, P, 1–5.</p>
+
+      <section className="text-[11.5px] space-y-0.5">
+        <div>Bridge <b>{bridge}</b> · {BRIDGE_URL}</div>
+        <div>Server <b className={server ? 'text-ok' : 'text-muted'}>{server ? 'connected' : 'not connected'}</b> · context <b className={contextLive ? 'text-ok' : 'text-warn'}>{contextLive ? 'live (server)' : 'mock (browser)'}</b></div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">MODE · {MODES[mode].label}</div>
+        <button className={btn + ' w-full'} onClick={() => mockInput.switchMode()}><span className="emoji">🤟</span> Hold 1.5 s → {mode === 'hand' ? 'Maestro' : 'Hand'} mode (M)</button>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">HAND MODE POSES</div>
+        <div className="grid grid-cols-2 gap-1">{HAND_GESTURES.map(g => <GestureButton key={g} g={g} />)}</div>
+      </section>
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">MAESTRO MODE (DollarPy)</div>
+        <div className="grid grid-cols-2 gap-1">{MAESTRO_GESTURES.map(g => <GestureButton key={g} g={g} />)}</div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">CAMERA PRESENCE</div>
+        <button className={btn + ' w-full'} onClick={() => mockInput.presence(!present)}>{present ? '🚶 Walk away (presence false)' : '👋 Come back (presence true)'} (P)</button>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">BLUETOOTH PHONES</div>
+        <div className="grid grid-cols-1 gap-1">
+          {PHONES.map(([id, name, rssi], i) => (
+            <button key={id} className={btn} onClick={() => togglePhone(id, rssi)}>
+              {id in nearby ? '📶' : '⚪'} {i + 1} · {name} ({id}) {id in nearby ? `· ${rssi} dBm · tap to leave` : '· tap to arrive'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">MESSAGES (newest first)</div>
+        <div className="space-y-0.5 font-mono text-[10.5px]">
+          {feed.map(({ id, origin, m }) => (
+            <div key={id} className="truncate"><span className={origin === 'ws' ? 'text-ok' : 'text-dim'}>{origin}</span> <b>{m.type}</b> {summary(m)}</div>
+          ))}
+        </div>
+      </section>
+      <Link to="/gallery" className="block text-accent2 text-xs font-bold">Open the screen gallery →</Link>
+    </aside>
+  )
+}

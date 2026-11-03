@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Maestro UI (Node) and Python virtual environments
+node_modules/
+dist/
+*.tsbuildinfo
+.claude/
