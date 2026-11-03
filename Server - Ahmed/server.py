@@ -35,6 +35,7 @@ ROUTES = {
     "user_lost": ({"bluetooth"}, ["context", "ui"]),
     "load_content": ({"context", "server"}, ["ui"]),
     "set_mode": ({"ui", "context"}, ["gesture"]),
+    "ui_state": ({"ui"}, ["context"]),
 }
 
 # type -> required keys inside `data`
@@ -47,6 +48,7 @@ REQUIRED = {
     "user_discovered": ["user_id", "device_address"],
     "user_lost": ["user_id"],
     "load_content": ["screen"],
+    "ui_state": ["screen"],
 }
 
 # Default gesture -> action table (gestures.md). Only used by the fallback.

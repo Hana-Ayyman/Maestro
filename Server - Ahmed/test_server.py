@@ -134,6 +134,15 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await ui.send("gesture_detected", {"gesture": "fist", "mode": "hand"})   # UI cannot fake gestures
         self.assertTrue(await ctx.silent())
 
+    async def test_ui_state_routed_to_context(self):
+        await self.start()
+        ui, ctx = [await self.add(n) for n in ("ui", "context")]
+        await ui.send("ui_state", {"screen": "home", "user_id": "U3", "playing": True, "undo_open": False})
+        got = await ctx.recv()
+        self.assertEqual(got["type"], "ui_state")
+        self.assertEqual(got["data"]["screen"], "home")
+        self.assertEqual(got["data"]["playing"], True)
+
     async def test_reconnect_replaces_old(self):
         await self.start()
         await self.add("ui")

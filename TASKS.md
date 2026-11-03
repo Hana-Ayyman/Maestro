@@ -14,24 +14,23 @@ Phase II rubric: 8 items, 10 points.
 | Adel | **Survey & Critical Analysis**: comparison with existing products, critique and 15 references, plus the script that analyses the survey answers | Survey & Critical Analysis | [`docs/survey-critical-analysis.md`](docs/survey-critical-analysis.md), [`docs/survey/analyze_survey.py`](docs/survey/analyze_survey.py) |
 | Mazen | **Gesture module** (was task 4): MediaPipe Hands (8 hand poses) and MediaPipe Pose + DollarPy (7 arm gestures), two modes switched with 🤟, plus `presence_changed`. 11 + 7 offline tests pass. | Track Skeleton + DollarPy | [`Phase2_Mazen_MediaPipe/gesture_module/`](Phase2_Mazen_MediaPipe/gesture_module/), [`gestures.md`](Phase2_Mazen_MediaPipe/gestures.md), [`DECISIONS-Mazen.md`](Phase2_Mazen_MediaPipe/DECISIONS-Mazen.md) |
 | Mazen | **Message format** (agreement #2): the JSON schema with an example of each message | Socket Programming | [`Phase2_Mazen_MediaPipe/message-format.json`](Phase2_Mazen_MediaPipe/message-format.json) |
-| Ahmed | **Socket server** (most of task 6): TCP `127.0.0.1:65434`, validates and routes by type, attaches the Bluetooth user to each gesture, replays mode, presence and users to late joiners, and stands in for the context module until it connects. 8 offline tests pass. | Socket Programming | [`Server - Ahmed/`](Server%20-%20Ahmed/) |
+| Ahmed | **Socket server**: TCP `127.0.0.1:65434`, validates and routes by type, attaches the Bluetooth user to each gesture, replays state to late joiners, and stands in for the context module until it connects. 8 offline tests pass. | Socket Programming | [`Server - Ahmed/`](Server%20-%20Ahmed/) |
 | Mazen | **README for Phase II** (was task 11): overview, architecture, team and repository map | none | [`README.md`](README.md) |
+| Mazen | **Message format update** (§6 of context-rules): added `ui_state` message type, new `load_content.action` values (`focus_up/down/left/right`, `select`, `pause`, `resume`), and `victory` gesture | Socket Programming | [`Phase2_Mazen_MediaPipe/message-format.json`](Phase2_Mazen_MediaPipe/message-format.json) |
+| Ahmed + Mazen | **`ui_state` routing in the server**: the server now accepts `ui_state` from the UI and forwards it to the context module. 9 tests pass. | Socket Programming | [`Server - Ahmed/server.py`](Server%20-%20Ahmed/server.py) |
 
 ## To do
 
 | # | Task | Owner | Rubric item | Details |
 |---|---|---|---|---|
-| 1 | **Confirm or change the context rules** | Marwan (with Hana) | Load Different Content (2 pts) | Read [`docs/context-rules.md`](docs/context-rules.md) (rules R1–R9 and the gestures-by-screen table) and tell Hana what to change. This blocks task 2. |
-| 2 | **Build the context module** | Marwan | Load Different Content (2 pts) | Apply the confirmed rules: receive gestures, Bluetooth, presence and `ui_state`, and send `load_content`. Until it's ready, the app's built-in copy of the rules lets us demo. |
-| 3 | **Update the PACT analysis for Phase II** | Marwan | PACT Analysis | Phase 1 §3.2–3.6 still holds. What changed: users are identified by their phone (Bluetooth); the highlight replaces the hand cursor; presence and time of day replace the objects; there are two gesture modes; the technology is now MediaPipe Hands/Pose, DollarPy, Bluetooth and a socket server, with no object detection and no voice. |
-| 5 | **Add the requested message parts** to `message-format.json` | Mazen | Socket Programming | New `load_content.action` values: `focus_up`, `focus_down`, `focus_left`, `focus_right`, `select`, `pause`, `resume`. New message type `ui_state` `{screen, user_id, playing, undo_open}`. Optional: a `victory` hand pose for "Add to playlist". The app already uses these. Details: [`docs/context-rules.md` §6](docs/context-rules.md). |
-| 6 | **Finish the server routing for the UI** | Ahmed | Socket Programming | The server is done except for the UI routing in [`docs/context-rules.md` §6](docs/context-rules.md):<br>**a.** Accept `ui_state` from the UI and pass it to the context module. Today it is dropped as an "unknown type".<br>**b.** Also forward `gesture_detected` and `presence_changed` to the UI. The tracking card and the app's built-in context rules need them. `test_full_chain` currently checks that the UI does *not* get gestures, so update it too.<br>**c.** The fallback always sends `screen: "now_playing"`. Once the app gets a real `load_content`, it turns off its own rules, so every gesture would jump to Now Playing, even on browse screens. Suggestion: once **b** is done, skip the fallback whenever the UI is connected, and let the app's built-in rules handle it until Marwan's module is ready. |
-| 7 | **Survey results** | Adel | Survey & Critical Analysis | Export the Google Form answers (Responses → Download .csv), run `python docs/survey/analyze_survey.py responses.csv -o docs/survey/results.md`, then write the key findings in §2 of the survey document. |
-| 8 | **Test Bluetooth with real phones** | Adel | Use Bluetooth | Use a laptop with Bluetooth, or a USB Bluetooth dongle. Follow the five demo steps in [`bluetooth_module/DESIGN.md` §7](bluetooth_module/DESIGN.md). |
-| 9 | **Set up your phone for sign-in** | Everyone | Use Bluetooth | Install **nRF Connect**. In its Advertiser tab, advertise your name: **U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed**, e.g. `MAESTRO-U2`. Keep the app open during the demo. |
-| 10 | **Full integration test** | Ahmed (leads), everyone | All technical items | Run every module together (see "How to run") and act out the scenario steps 1–15 in [`docs/scenario.md`](docs/scenario.md). |
-| 12 | **Prepare the submission** | Everyone | All | Put the Scenario, PACT and Survey into the Phase II report. Fill in the rubric sheet: project name *Maestro*, the GitHub and Trello links, and everyone's IDs. |
-| 13 | **Stop tracking `__pycache__`** | Mazen | none | The `.pyc` files in `Phase2_Mazen_MediaPipe/gesture_module/__pycache__/` were committed even though `.gitignore` excludes them, and running the tests modifies them. Run `git rm -r --cached Phase2_Mazen_MediaPipe/gesture_module/__pycache__`. |
+| 1 | **Survey results** | Adel | Survey & Critical Analysis | Export the Google Form answers (.csv), run `python docs/survey/analyze_survey.py responses.csv -o docs/survey/results.md`, then write the key findings in §2 of the survey document. |
+| 2 | **Confirm or change the context rules** | Marwan (with Hana) | Load Different Content (2 pts) | Read [`docs/context-rules.md`](docs/context-rules.md) (rules R1–R9 and the gestures-by-screen table) and tell Hana what to change. This blocks task 3. |
+| 3 | **Build the context module** | Marwan | Load Different Content (2 pts) | A Python module that connects to the server, receives gestures + Bluetooth + presence + `ui_state`, applies the context rules, and sends `load_content`. Until it's ready, the app's built-in copy of the rules lets us demo. |
+| 4 | **PACT Analysis for Phase II** | Marwan | PACT Analysis (1 pt) | Update Phase 1 §3.2–3.6 for the new technology: Bluetooth replaces ArUco cards, MediaPipe + DollarPy replaces object detection, highlight replaces hand cursor, two gesture modes, no voice. Written deliverable, no code, no blockers. |
+| 5 | **Test Bluetooth with real phones** | Adel | Use Bluetooth | Use a laptop with Bluetooth, or a USB Bluetooth dongle. Follow the five demo steps in [`bluetooth_module/DESIGN.md` §7](bluetooth_module/DESIGN.md). |
+| 6 | **Set up your phone for sign-in** | Everyone | Use Bluetooth | Install **nRF Connect**. In its Advertiser tab, advertise your name: **U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed**, e.g. `MAESTRO-U2`. Keep the app open during the demo. |
+| 7 | **Full integration test** | Ahmed (leads), everyone | All technical items | Run every module together (see "How to run") and act out the scenario steps 1–15 in [`docs/scenario.md`](docs/scenario.md). |
+| 8 | **Prepare the submission** | Everyone | All | Put the Scenario, PACT and Survey into the Phase II report. Fill in the rubric sheet ([`docs/HCI Project (Phase II) rubric.docx`](docs/HCI%20Project%20(Phase%20II)%20rubric.docx)): project name *Maestro*, the GitHub and Trello links, and everyone's IDs. |
 
 ## How to run
 
@@ -58,7 +57,7 @@ cd ui && npm install && npm run dev        # http://localhost:5173
 
 | Module | Command | Result |
 |---|---|---|
-| Server | `cd "Server - Ahmed" && python test_server.py` | 8 tests OK |
+| Server | `cd "Server - Ahmed" && python test_server.py` | 9 tests OK |
 | Bluetooth | `cd bluetooth_module && python test_presence.py` | 16 tests OK |
 | Hand poses | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_hand_poses.py` | 11 tests OK |
 | Arm gestures | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_recognizer.py` | 7 tests OK |

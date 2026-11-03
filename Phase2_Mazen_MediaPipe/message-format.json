@@ -20,7 +20,8 @@
         "presence_changed",
         "user_discovered",
         "user_lost",
-        "load_content"
+        "load_content",
+        "ui_state"
       ]
     },
     "source": {
@@ -183,6 +184,25 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ui_state"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "const": "ui"
+          },
+          "data": {
+            "$ref": "#/$defs/ui_state"
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -226,6 +246,7 @@
             "thumb_right",
             "point_up",
             "point_down",
+            "victory",
             "swipe_left",
             "swipe_right",
             "swipe_up",
@@ -347,6 +368,42 @@
         }
       }
     },
+    "ui_state": {
+      "description": "Sent by the UI after every screen change, so the context module always knows the current screen and player state. Routed by the server to the context module.",
+      "type": "object",
+      "required": [
+        "screen"
+      ],
+      "properties": {
+        "screen": {
+          "description": "The screen the user is currently on, or null during transitions.",
+          "type": ["string", "null"],
+          "enum": [
+            "users",
+            "home",
+            "now_playing",
+            "search",
+            "library",
+            "playlist",
+            "add_to_playlist",
+            "help",
+            null
+          ]
+        },
+        "user_id": {
+          "type": ["string", "null"],
+          "description": "The active user, or null if nobody is signed in."
+        },
+        "playing": {
+          "type": "boolean",
+          "description": "True if a track is currently playing."
+        },
+        "undo_open": {
+          "type": "boolean",
+          "description": "True if an undo toast is showing (fist within 3 s = undo)."
+        }
+      }
+    },
     "load_content": {
       "description": "Tells the UI which screen / content to show. Produced by the context logic, routed by the server to the UI.",
       "type": "object",
@@ -374,9 +431,11 @@
           ]
         },
         "action": {
-          "description": "Optional player command to run along with the screen change.",
+          "description": "Optional player or navigation command to run along with the screen change.",
           "enum": [
             "play_pause",
+            "pause",
+            "resume",
             "next_track",
             "previous_track",
             "volume_up",
@@ -384,6 +443,11 @@
             "like",
             "unlike",
             "back",
+            "focus_up",
+            "focus_down",
+            "focus_left",
+            "focus_right",
+            "select",
             "none"
           ]
         },
@@ -501,6 +565,17 @@
           "kind": "gesture",
           "value": "swipe_right"
         }
+      }
+    },
+    {
+      "type": "ui_state",
+      "source": "ui",
+      "ts": 1793635202.0,
+      "data": {
+        "screen": "now_playing",
+        "user_id": "U3",
+        "playing": true,
+        "undo_open": false
       }
     }
   ]
