@@ -30,7 +30,7 @@ MODULES = {"gesture", "bluetooth", "context", "ui"}
 ROUTES = {
     "gesture_detected": ({"gesture"}, ["context"]),
     "mode_changed": ({"gesture"}, ["context", "ui"]),
-    "presence_changed": ({"gesture"}, ["context"]),
+    "presence_changed": ({"gesture"}, ["context", "ui"]),
     "user_discovered": ({"bluetooth"}, ["context", "ui"]),
     "user_lost": ({"bluetooth"}, ["context", "ui"]),
     "load_content": ({"context", "server"}, ["ui"]),

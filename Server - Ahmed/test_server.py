@@ -134,6 +134,16 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await ui.send("gesture_detected", {"gesture": "fist", "mode": "hand"})   # UI cannot fake gestures
         self.assertTrue(await ctx.silent())
 
+    async def test_presence_reaches_ui(self):
+        """context-rules.md section 6.3: the UI gets presence_changed for the tracking card."""
+        await self.start()
+        gesture, ctx, ui = [await self.add(n) for n in ("gesture", "context", "ui")]
+        await gesture.send("presence_changed", {"present": False})
+        self.assertEqual((await ctx.recv())["type"], "presence_changed")
+        got = await ui.recv()
+        self.assertEqual(got["type"], "presence_changed")
+        self.assertEqual(got["data"]["present"], False)
+
     async def test_ui_state_routed_to_context(self):
         await self.start()
         ui, ctx = [await self.add(n) for n in ("ui", "context")]
