@@ -35,7 +35,7 @@ class BleScanner:
             from bleak import BleakScanner
             from bleak.exc import BleakError
         except ImportError as e:
-            raise ScannerUnavailable("bleak is not installed: pip install -r requirements.txt") from e
+            raise ScannerUnavailable("bleak is not installed: pip install -r requirements.txt (repo root)") from e
         self._scanner_cls, self._error = BleakScanner, BleakError
         self.scan_seconds = scan_seconds
 

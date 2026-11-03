@@ -20,10 +20,13 @@ Run:  python gesture_module.py              (connects to 127.0.0.1:65434)
 Stop with Ctrl+C.
 """
 import argparse
+import sys
 import time
+from pathlib import Path
 
 import cv2
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shared"))   # shared/socket_client.py
 from gesture_recognizer import GestureClassifier, GestureSegmenter
 from hand_poses import (FINGER_NAMES, INDEX_TIP, MODE_SWITCH, StaticPoseDetector, classify_hand, finger_states,
                         hand_size)
@@ -60,7 +63,8 @@ def parse_args():
     p.add_argument("--complexity", type=int, choices=[0, 1, 2], default=0,
                    help="Pose model size (2 = slowest). Pose only gives the gesture zone and presence, so 0 is enough")
     p.add_argument("--min-score", type=float, default=0.40, help="DollarPy score needed for an arm gesture")
-    p.add_argument("--templates", default="recorded_templates", help="folder of recorded arm templates")
+    p.add_argument("--templates", default=str(Path(__file__).resolve().parent / "recorded_templates"),
+                   help="folder of recorded arm templates")
     p.add_argument("--no-builtin", action="store_true", help="use only recorded arm templates")
     p.add_argument("--window", action="store_true", help="also show the preview in an OpenCV window")
     p.add_argument("--stream-port", type=int, default=8766, help="port of the preview stream for the web app")

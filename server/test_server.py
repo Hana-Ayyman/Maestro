@@ -43,8 +43,8 @@ class Fake:
 
 
 class ServerTest(unittest.IsolatedAsyncioTestCase):
-    async def start(self, fallback=True):
-        self.srv, self.tcp = await S.start("127.0.0.1", 0, fallback)
+    async def start(self):
+        self.srv, self.tcp = await S.start("127.0.0.1", 0)
         self.port = self.tcp.sockets[0].getsockname()[1]
         self.fakes = []
 
@@ -94,16 +94,9 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await gesture.send("gesture_detected", {"gesture": "fist", "mode": "hand"})
         self.assertIsNone((await ctx.recv())["data"]["user_id"])
 
-    async def test_fallback_when_no_context(self):
+    async def test_no_answer_without_context(self):
+        """Only the context module decides what a gesture does."""
         await self.start()
-        gesture, ui = [await self.add(n) for n in ("gesture", "ui")]
-        await gesture.send("gesture_detected", {"gesture": "circle", "mode": "maestro", "score": 0.6})
-        got = await ui.recv()
-        self.assertEqual(got["type"], "load_content")
-        self.assertEqual(got["data"]["action"], "play_pause")
-
-    async def test_no_fallback_flag(self):
-        await self.start(fallback=False)
         gesture, ui = [await self.add(n) for n in ("gesture", "ui")]
         await gesture.send("gesture_detected", {"gesture": "circle", "mode": "maestro"})
         self.assertTrue(await ui.silent())

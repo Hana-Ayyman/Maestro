@@ -1,6 +1,0 @@
-# Python 3.10 - 3.12 (bleak 3 needs >= 3.10; Mazen's mediapipe pin needs <= 3.12,
-# so one environment can run both modules).
-bleak==3.0.2
-# Optional, only for --scanner classic. No prebuilt Windows wheel for Python 3.12:
-# installing it compiles from source and needs Microsoft C++ Build Tools.
-#   pip install pybluez2

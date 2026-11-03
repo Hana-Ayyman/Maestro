@@ -7,7 +7,7 @@
 This file says which context, together with which gesture or user, loads which screen and content. It builds on:
 
 - **Phase 1:** the eight screens in §1.10, the context rules in §1.6, and feedback and undo in §1.7.
-- **Mazen's agreements:** the gesture names in `gestures.md` and the socket format in `message-format.json` (both in Mazen's gesture module).
+- **Mazen's agreements:** the gesture names in [`gestures.md`](gestures.md) and the socket format in [`message-format.json`](message-format.json) (both in `docs/`).
 
 The gesture names and message types below are taken from those files exactly.
 

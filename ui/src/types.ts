@@ -1,6 +1,6 @@
 /** Domain types shared by the service layer, stores and screens. */
 
-/** 'U1'–'U5' (Phase 1 profile cards #1–#5, shared with bluetooth_module/users.json) or 'guest'. */
+/** 'U1'–'U5' (Phase 1 profile cards #1–#5, shared with bluetooth/users.json) or 'guest'. */
 export type UserId = string
 
 export interface User {

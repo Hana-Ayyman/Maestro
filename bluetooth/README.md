@@ -16,7 +16,7 @@ Design and reasoning: [DESIGN.md](DESIGN.md). Message format: Mazen's `message-f
 Use Python 3.10–3.12, the same range as Mazen's gesture module, so one environment can run both.
 
 ```
-python -m venv .venv
+python -m venv .venv               # in the repo root: one environment for every module
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -38,7 +38,7 @@ Because the user ID is in the advertised name, recognition still works when the 
 2. Run `python register_device.py --scanner classic` and pick the phone.
 3. Run the module with `--scanner classic`.
 
-This needs PyBluez (see `requirements.txt`), which has to be compiled on Windows.
+This needs PyBluez (see the repo root's `requirements.txt`), which has to be compiled on Windows.
 
 ## Run
 
@@ -74,7 +74,6 @@ The mock scanner plays a 100 s loop:
 | `presence.py` | `Registry` (users.json matching) and `PresenceTracker` (discovered / lost, signal smoothing). Pure logic. |
 | `scanners.py` | `BleScanner` (bleak), `ClassicScanner` (PyBluez), `MockScanner` |
 | `register_device.py` | Lists nearby devices and saves one to a user |
-| `socket_client.py` | Mazen's newline-delimited JSON client, unchanged |
 | `users.json` | Users U1–U5. The IDs are shared with the UI. |
 | `test_presence.py` | Offline tests (16) |
 

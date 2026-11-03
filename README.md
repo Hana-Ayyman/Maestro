@@ -7,7 +7,7 @@ Phase 1 report: [`Maestro - Phase 1 - HCI Project.pdf`](Maestro%20-%20Phase%201%
 
 ## How it works
 
-Each part is a separate program. They all talk through one socket server: TCP `127.0.0.1:65434`, one JSON object per line (format in [`message-format.json`](Phase2_Mazen_MediaPipe/message-format.json)).
+Each part is a separate program. They all talk through one socket server: TCP `127.0.0.1:65434`, one JSON object per line (format in [`docs/message-format.json`](docs/message-format.json)).
 
 ```
  webcam ──► Gesture module ──┐ gesture_detected, mode_changed, presence_changed
@@ -26,29 +26,41 @@ Each part is a separate program. They all talk through one socket server: TCP `1
   - **Hand mode** (default): hold a hand pose still for 0.5 s.
   - **Maestro mode**: draw a shape in the air with your index finger, classified by DollarPy.
 
-  Hold 🤟 for 1.5 s to switch modes. The full list is in [`gestures.md`](Phase2_Mazen_MediaPipe/gestures.md).
+  Hold 🤟 for 1.5 s to switch modes. The full list is in [`docs/gestures.md`](docs/gestures.md).
 - **Gestures carry no user.** The server attaches the current Bluetooth user to each gesture.
-- **The UI only acts on `load_content`.** The context module decides what each gesture does on each screen ([`docs/context-rules.md`](docs/context-rules.md)). Until that module is ready, the server has a simple fallback mapping, and the web app also has a built-in copy of the rules.
+- **The UI only acts on `load_content`.** The context module decides what each gesture does on each screen ([`docs/context-rules.md`](docs/context-rules.md)). The web app also has a built-in copy of the rules, so it runs with no Python at all (Dev Simulator).
 
 ## Team and repository map
 
 | Part | Owner | Folder | Rubric item |
 |---|---|---|---|
 | Web app (8 screens, 22 global states) + UI bridge | Hana | [`ui/`](ui/) | Implementation of Figma Interface |
-| Gesture module: MediaPipe Hands/Pose + DollarPy | Mazen | [`Phase2_Mazen_MediaPipe/`](Phase2_Mazen_MediaPipe/) | Track Human Skeleton + Classify with DollarPy |
-| Message format (agreement #2) | Mazen | [`Phase2_Mazen_MediaPipe/message-format.json`](Phase2_Mazen_MediaPipe/message-format.json) | Socket Programming |
-| Socket server | Ahmed | [`Server - Ahmed/`](Server%20-%20Ahmed/) | Socket Programming |
-| Bluetooth module (user ID + discovery) | Adel | [`bluetooth_module/`](bluetooth_module/) | Use Bluetooth to Capture UserID and discover |
-| Context rules / context module | Hana + Marwan | [`docs/context-rules.md`](docs/context-rules.md) (module: to do) | Load Different Content based on Context |
+| Gesture module: MediaPipe Hands/Pose + DollarPy | Mazen | [`gesture/`](gesture/) | Track Human Skeleton + Classify with DollarPy |
+| Message format (agreement #2) | Mazen | [`docs/message-format.json`](docs/message-format.json) | Socket Programming |
+| Socket server, shared socket client | Ahmed | [`server/`](server/), [`shared/`](shared/) | Socket Programming |
+| Bluetooth module (user ID + discovery) | Adel | [`bluetooth/`](bluetooth/) | Use Bluetooth to Capture UserID and discover |
+| Context rules / context module | Hana + Marwan | [`docs/context-rules.md`](docs/context-rules.md), [`context/`](context/) | Load Different Content based on Context |
 | Scenario | Hana | [`docs/scenario.md`](docs/scenario.md) | Scenario |
 | Survey & critical analysis | Adel | [`docs/survey-critical-analysis.md`](docs/survey-critical-analysis.md) | Survey & Critical Analysis |
-| PACT analysis (Phase II update) | Marwan | to do | PACT Analysis |
+| PACT analysis (Phase II update) | Marwan | [`docs/pact-analysis-phase2.md`](docs/pact-analysis-phase2.md) | PACT Analysis |
 
-Each module folder has its own README with setup details.
+```
+Maestro/
+  requirements.txt   one Python environment for every module
+  server/            socket server
+  context/           context module
+  gesture/           gesture module (camera, MediaPipe, DollarPy)
+  bluetooth/         Bluetooth module
+  shared/            socket client used by the gesture and Bluetooth modules
+  ui/                web app, and ui/bridge/ (TCP <-> WebSocket)
+  docs/              scenario, PACT, survey, rubric, gestures, message format, context rules
+```
+
+The gesture, Bluetooth and UI folders have their own README with details.
 
 ## Quick start
 
-You need Node 18+ and Python 3.10–3.12. The web app runs on its own, with a Dev Simulator panel that sends fake module messages:
+You need Node 18+ and Python 3.10–3.12. Python setup, once, from the repo root: `python -m venv .venv`, activate it, then `pip install -r requirements.txt`. The web app runs on its own, with a Dev Simulator panel that sends fake module messages:
 
 ```
 cd ui && npm install && npm run dev        # http://localhost:5173

@@ -1,0 +1,19 @@
+# One environment for every Python part of Maestro. Python 3.10 - 3.12:
+# bleak 3 needs >= 3.10, and this mediapipe pin needs <= 3.12.
+#   python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
+
+# gesture/  - mediapipe is pinned: current releases (1.x) no longer ship the
+# mp.solutions API used here; 0.10.21 does.
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+numpy<2
+dollarpy==0.1.1
+
+# bluetooth/
+bleak==3.0.2
+# Optional, only for --scanner classic. No prebuilt Windows wheel for Python 3.12:
+# installing it compiles from source and needs Microsoft C++ Build Tools.
+#   pip install pybluez2
+
+# ui/bridge/
+websockets==16.1.1

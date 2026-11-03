@@ -21,6 +21,7 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shared"))   # shared/socket_client.py
 from presence import LOST_AFTER, RSSI_MIN, PresenceTracker, Registry
 from scanners import ScannerUnavailable, make_scanner
 from socket_client import MaestroClient

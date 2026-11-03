@@ -59,7 +59,7 @@ Every action that changed data could be undone with a fist within 3 s, as in Pha
 
 Karim (61) has arthritis and sits about 1.5 m from the laptop.
 
-- **Sign-in:** his phone was paired with the laptop once, so the `classic` Bluetooth scanner recognises it without any app ([bluetooth_module/DESIGN.md](../bluetooth_module/DESIGN.md) §2). He is signed in when he sits down.
+- **Sign-in:** his phone was paired with the laptop once, so the `classic` Bluetooth scanner recognises it without any app ([bluetooth/DESIGN.md](../bluetooth/DESIGN.md) §2). He is signed in when he sits down.
 - **Volume without a pinch:** Phase 1 §3.8 flagged the pinch as the weakest point for him. In Phase II, volume is a pointing finger held still for half a second, which needs no fine finger control.
 - **Nothing to aim at:** there is no cursor to hold steady over small targets. The highlight jumps from tile to tile, and the tiles are 150 px or larger. Text is 20 px or larger, readable at 1.5 m.
 - **Stays in hand mode:** Maestro mode means raising his arm above chest height, which is tiring for long sessions (Jang et al., 2017). The hand poses work with his elbow resting on the armrest.

@@ -10,17 +10,16 @@ What it does
     to every gesture_detected before passing it to the context module.
   * Late joiners (e.g. the UI starting after the gesture module) get the last
     known mode / presence / users replayed, so nobody starts blind.
-  * If the context module (Marwan) is not connected yet, a fallback maps each
-    gesture to a load_content using the default table from gestures.md, so the
-    whole chain can be tested before his part is done. Disable: --no-fallback.
+  * The context module decides what every gesture does. While it is offline,
+    gestures are not answered; the web app's own copy of the rules
+    (ui/src/input/mockContext.ts) covers the Dev Simulator.
 
-Run:  python server.py [--host 127.0.0.1] [--port 65434] [--no-fallback] [-v]
+Run:  python server.py [--host 127.0.0.1] [--port 65434] [-v]
 """
 import argparse
 import asyncio
 import json
 import logging
-import time
 
 LOG = logging.getLogger("maestro")
 
@@ -33,7 +32,7 @@ ROUTES = {
     "presence_changed": ({"gesture"}, ["context", "ui"]),
     "user_discovered": ({"bluetooth"}, ["context", "ui"]),
     "user_lost": ({"bluetooth"}, ["context", "ui"]),
-    "load_content": ({"context", "server"}, ["ui"]),
+    "load_content": ({"context"}, ["ui"]),
     "set_mode": ({"ui", "context"}, ["gesture"]),
     "ui_state": ({"ui"}, ["context"]),
 }
@@ -50,17 +49,6 @@ REQUIRED = {
     "load_content": ["screen"],
     "ui_state": ["screen"],
 }
-
-# Default gesture -> action table (gestures.md). Only used by the fallback.
-DEFAULT_ACTIONS = {
-    "open_palm": "play_pause", "fist": "back", "thumb_up": "like", "thumb_down": "unlike",
-    "thumb_right": "next_track", "thumb_left": "previous_track",
-    "point_up": "volume_up", "point_down": "volume_down",
-    "swipe_right": "next_track", "swipe_left": "previous_track",
-    "swipe_up": "volume_up", "swipe_down": "volume_down",
-    "circle": "play_pause", "check": "like", "z": "back",
-}
-
 
 def validate(msg):
     """Return an error string, or None if the message is well formed."""
@@ -85,8 +73,7 @@ def encode(msg):
 
 
 class MaestroServer:
-    def __init__(self, fallback=True):
-        self.fallback = fallback
+    def __init__(self):
         self.clients = {}       # module -> StreamWriter
         self.users = {}         # user_id -> last user_discovered message (insertion order = recency)
         self.cache = {}         # type -> last mode_changed / presence_changed message
@@ -177,9 +164,7 @@ class MaestroServer:
         LOG.info("%-9s %-17s %s", msg["source"], kind, msg["data"])
         delivered = [self.send(t, msg) for t in targets]
 
-        if kind == "gesture_detected" and self.fallback and "context" not in self.clients:
-            self.fallback_context(msg)
-        elif not any(delivered):
+        if not any(delivered):
             LOG.info("  (nobody online to receive %s)", kind)
 
     def send(self, module, msg):
@@ -189,22 +174,9 @@ class MaestroServer:
         writer.write(encode(msg))
         return True
 
-    def fallback_context(self, gesture_msg):
-        """Stand-in for Marwan's context logic until his module connects."""
-        data = gesture_msg["data"]
-        out = {"type": "load_content", "source": "server", "ts": time.time(), "data": {
-            "screen": "now_playing",
-            "user_id": data.get("user_id"),
-            "action": DEFAULT_ACTIONS.get(data["gesture"], "none"),
-            "content": {},
-            "trigger": {"kind": "gesture", "value": data["gesture"]},
-        }}
-        LOG.info("%-9s %-17s %s  [fallback]", "server", "load_content", out["data"])
-        self.send("ui", out)
 
-
-async def start(host="127.0.0.1", port=65434, fallback=True):
-    server = MaestroServer(fallback)
+async def start(host="127.0.0.1", port=65434):
+    server = MaestroServer()
     return server, await asyncio.start_server(server.handle, host, port)
 
 
@@ -212,12 +184,11 @@ async def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=65434)
-    p.add_argument("--no-fallback", action="store_true", help="do not answer gestures when the context module is offline")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
-    _, tcp = await start(args.host, args.port, not args.no_fallback)
+    _, tcp = await start(args.host, args.port)
     LOG.info("Maestro server listening on %s:%d  (Ctrl+C to stop)", args.host, args.port)
     async with tcp:
         await tcp.serve_forever()

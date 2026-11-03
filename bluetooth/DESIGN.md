@@ -1,7 +1,7 @@
 # Bluetooth module: design (Adel)
 
 **Rubric item:** *Use Bluetooth to Capture UserID and discover* (1 pt).
-**Code:** `bluetooth_module/`. **Talks to:** Ahmed's server, using the message format in agreement #2 (Mazen's `message-format.json`).
+**Code:** `bluetooth/`. **Talks to:** Ahmed's server, using the message format in agreement #2 (Mazen's `message-format.json`).
 **Used by:** the context rules R1–R6 ([docs/context-rules.md §2.1](../docs/context-rules.md)).
 **Status:**
 - Built: 16 offline tests pass, plus an end-to-end test against Mazen's `mock_server.py`.
@@ -28,7 +28,7 @@ Modern phones change their Bluetooth address over time for privacy (Becker et al
 | **`classic`** | The phone is paired with the laptop once | Checks each registered address with a name request, plus a normal discovery scan | Uses PyBluez when it is installed. Works while the phone is not discoverable. Slower (about 10 s per cycle). |
 | **`mock`** | None | Plays a script: U2 arrives, U3 arrives, U2 leaves… | Lets Ahmed, Marwan and Hana test without hardware |
 
-## 3. Registry: `bluetooth_module/users.json`
+## 3. Registry: `bluetooth/users.json`
 
 The user IDs are shared with the UI's mock data (`ui/src/mocks/users.ts`). They are the Phase 1 profile cards #1–#5.
 
@@ -54,7 +54,7 @@ The user IDs are shared with the UI's mock data (`ui/src/mocks/users.ts`). They 
 | Lost | Not seen for 20 s (`--lost-after`) | Several missed scans in a row, so a single dropped packet never signs someone out |
 | Signal value sent | Median of the last 3 sightings | Smooths the signal so the context module can pick the nearest user (R2, R5) |
 
-Each message is sent once per change. The module also sends `hello {module: "bluetooth", version: 1}` on connect. It reuses Mazen's `socket_client.py` unchanged, so it reconnects every 2 s and drops messages while the server is down, the same as the gesture module. Because who is here is ongoing state, unlike a gesture, the module **re-sends `user_discovered` for everyone already nearby** each time it (re)connects. Mazen's module does the same with `mode_changed`.
+Each message is sent once per change. The module also sends `hello {module: "bluetooth", version: 1}` on connect. It uses the team's shared client, `shared/socket_client.py`, so it reconnects every 2 s and drops messages while the server is down, the same as the gesture module. Because who is here is ongoing state, unlike a gesture, the module **re-sends `user_discovered` for everyone already nearby** each time it (re)connects. Mazen's module does the same with `mode_changed`.
 
 ## 5. Files
 
@@ -63,11 +63,9 @@ Each message is sent once per change. The module also sends `hello {module: "blu
 | `bluetooth_module.py` | Main loop: scanner, presence tracking, socket messages. Flags: `--scanner ble\|classic\|mock`, `--host`, `--port`, `--rssi-min`, `--lost-after`, `--no-socket` |
 | `scanners.py` | `BleScanner` (bleak), `ClassicScanner` (PyBluez), `MockScanner` |
 | `presence.py` | `Registry` (users.json matching) and `PresenceTracker` (sightings in, discovered/lost events out) |
-| `socket_client.py` | Copy of Mazen's newline-delimited JSON client |
 | `register_device.py` | Lists nearby devices and saves one to `users.json` |
 | `users.json` | Registry (§3) |
 | `test_presence.py` | Offline tests: arrival, departure, weak signal ignored, flicker does not cause a "lost", nearest user |
-| `requirements.txt` | `bleak`; PyBluez is optional and only needed for `classic` |
 | `README.md` | Setup, phone setup, run, test |
 
 ## 6. Privacy
@@ -80,7 +78,7 @@ Phase 1's survey found privacy to be a main concern (Q8).
 
 ## 7. How to demo it for the rubric
 
-1. Start `mock_server.py` (Mazen's) or Ahmed's server.
+1. Start the server: `python server/server.py`.
 2. Run `python bluetooth_module.py`. The server log shows `hello`.
 3. Turn on Hana's advertiser on her phone. The log shows `user_discovered U2 … rssi=-61`, and the UI moves from **Who's listening?** to **Good evening, Hana** (R2).
 4. Turn on Mazen's advertiser. The UI shows "Mazen is nearby. Controls stay with Hana" (R3).

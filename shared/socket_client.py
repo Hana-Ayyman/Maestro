@@ -1,6 +1,6 @@
 """Socket client the gesture module uses to talk to the Maestro server.
 
-Protocol (see ../message-format.json): TCP, one JSON object per line.
+Protocol (see docs/message-format.json): TCP, one JSON object per line.
 The client keeps reconnecting in the background, so the camera loop never
 blocks on the network. Messages sent while disconnected are dropped on
 purpose - a gesture from 10 seconds ago should not fire when the server

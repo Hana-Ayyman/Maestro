@@ -1,6 +1,6 @@
 import type { User } from '../types'
 
-/** The Phase 1 profile cards (Figure 2), colours from the mockups. IDs match bluetooth_module/users.json. */
+/** The Phase 1 profile cards (Figure 2), colours from the mockups. IDs match bluetooth/users.json. */
 export const USERS: User[] = [
   { id: 'U1', name: 'Adel', color: '#7C5CFF', card: 1, bleName: 'MAESTRO-U1' },
   { id: 'U2', name: 'Hana', color: '#FF6FB5', card: 2, bleName: 'MAESTRO-U2' },
