@@ -8,6 +8,7 @@ import { startMockContext } from './input/mockContext'
 import { startWsAdapter } from './input/wsAdapter'
 import { DEMOS } from './screens/demos'
 import { Gallery } from './screens/Gallery'
+import { startAudio } from './lib/audio'
 import { startPlayerClock } from './store/player'
 
 const SIM_KEY = 'maestro.devSimulatorOpen'
@@ -43,7 +44,7 @@ export default function App() {
   const showSim = import.meta.env.DEV && pathname !== '/gallery' && !DEMO_ID
 
   useEffect(() => {
-    const stops = [startWsAdapter(), startMockContext(), startPlayerClock()]
+    const stops = [startWsAdapter(), startMockContext(), startPlayerClock(), startAudio()]
     return () => stops.forEach(stop => stop())
   }, [])
 
