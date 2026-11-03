@@ -7,6 +7,9 @@ that the card shows in an <img>:  http://127.0.0.1:8766/stream
 
 Bound to 127.0.0.1 only, so the camera is never visible to other machines.
 Frames are only encoded while a browser is watching.
+
+CameraReader reads the webcam on its own thread, so MediaPipe always works
+on the newest frame and the preview keeps camera speed while it does.
 """
 import threading
 import time
@@ -17,8 +20,63 @@ import cv2
 BOUNDARY = b"frame"
 
 
+class CameraReader:
+    """Reads frames as fast as the camera delivers them and keeps only the newest.
+
+    on_frame(frame) is called on the reader thread for every frame (used for
+    the preview). next_frame() hands the processing loop the newest frame it
+    has not seen yet, so a slow MediaPipe step never builds up a backlog.
+    """
+
+    def __init__(self, cap, on_frame=None):
+        self.cap, self.on_frame = cap, on_frame
+        self.failed = False
+        self._frame, self._seq = None, 0
+        self._cond = threading.Condition()
+        self._running = False
+        try:
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)   # ask the driver not to queue old frames
+        except Exception:
+            pass
+
+    def start(self):
+        self._running = True
+        threading.Thread(target=self._loop, daemon=True).start()
+        return self
+
+    def _loop(self):
+        while self._running:
+            ok, frame = self.cap.read()
+            if not ok:
+                with self._cond:
+                    self.failed = True
+                    self._cond.notify_all()
+                return
+            with self._cond:
+                self._frame, self._seq = frame, self._seq + 1
+                self._cond.notify_all()
+            if self.on_frame:
+                try:
+                    self.on_frame(frame)
+                except Exception as e:          # a drawing bug must not stop the camera
+                    print(f"preview error: {e}")
+
+    def next_frame(self, seen, timeout=1.0):
+        """(frame, seq) for the newest frame after `seen`, or (None, seen) on timeout / failure."""
+        with self._cond:
+            self._cond.wait_for(lambda: self._seq != seen or self.failed, timeout)
+            if self._seq == seen:
+                return None, seen
+            return self._frame, self._seq
+
+    def stop(self):
+        self._running = False
+
+
 class FrameStream:
-    def __init__(self, host="127.0.0.1", port=8766, width=480, quality=70, max_fps=20):
+    # max_fps is only a safety cap. Keep it well above the camera rate: a cap equal to it
+    # drops every frame that arrives a millisecond early, which halves the preview.
+    def __init__(self, host="127.0.0.1", port=8766, width=480, quality=70, max_fps=60):
         self.address = (host, port)
         self.width, self.quality, self.min_gap = width, quality, 1.0 / max_fps
         self.viewers = 0
@@ -69,12 +127,15 @@ class FrameStream:
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         return self
 
+    def ready(self):
+        """True when a frame would be sent now, so the caller can skip drawing one."""
+        return bool(self.viewers) and time.monotonic() - self._last >= self.min_gap
+
     def publish(self, frame):
         """Offer one BGR frame. Cheap when nobody is watching."""
-        now = time.monotonic()
-        if not self.viewers or now - self._last < self.min_gap:
+        if not self.ready():
             return
-        self._last = now
+        self._last = time.monotonic()
         h, w = frame.shape[:2]
         if w > self.width:
             frame = cv2.resize(frame, (self.width, int(h * self.width / w)), interpolation=cv2.INTER_AREA)

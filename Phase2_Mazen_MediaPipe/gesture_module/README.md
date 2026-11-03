@@ -54,4 +54,4 @@ How to perform the gestures: see [../gestures.md](../gestures.md). Message forma
 - The module also sends `presence_changed` (someone appeared or left, with a 2 s delay before "left") and `mode_changed`. It accepts `set_mode` from the server or UI.
 - The stock `dollarpy.Recognizer.recognize()` re-normalises every template on each call and inserts points into the template lists, so they grow over time. `CachedRecognizer` normalises copies once instead.
 - The T I M R P circles in the top-right corner show which fingers are seen as extended, which helps when a pose is not picked up.
-- Speed: a hand pose costs almost nothing to classify, and an arm gesture takes about 30 ms, once per gesture. If the preview lags, try `--complexity 0`.
+- Speed: a hand pose costs almost nothing to classify, and an air gesture takes about 30 ms, once per gesture. The camera is read on its own thread (`CameraReader`), so the preview keeps the camera's 30 fps while MediaPipe (about 35 ms a frame) works on the newest frame. Pose uses its light model (`--complexity 0`) by default, since it only gives the gesture zone and presence.

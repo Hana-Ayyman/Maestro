@@ -29,7 +29,7 @@ from hand_poses import (FINGER_NAMES, INDEX_TIP, MODE_SWITCH, StaticPoseDetector
                         hand_size)
 from skeleton_tracker import SkeletonTracker
 from socket_client import MaestroClient
-from video_stream import FrameStream
+from video_stream import CameraReader, FrameStream
 
 # Phase 1 colours (BGR): purple = gesture, green = OK, amber = warning, red = lost.
 PURPLE = (255, 92, 124)
@@ -57,7 +57,8 @@ def parse_args():
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=65434)
     p.add_argument("--no-socket", action="store_true", help="run without connecting to the server")
-    p.add_argument("--complexity", type=int, choices=[0, 1, 2], default=1, help="Pose model size (2 = slowest)")
+    p.add_argument("--complexity", type=int, choices=[0, 1, 2], default=0,
+                   help="Pose model size (2 = slowest). Pose only gives the gesture zone and presence, so 0 is enough")
     p.add_argument("--min-score", type=float, default=0.40, help="DollarPy score needed for an arm gesture")
     p.add_argument("--templates", default="recorded_templates", help="folder of recorded arm templates")
     p.add_argument("--no-builtin", action="store_true", help="use only recorded arm templates")
@@ -73,6 +74,53 @@ def put(frame, text, org, color, scale=0.6, thickness=2):
 
 def pt(p):
     return int(p[0]), int(p[1])
+
+
+def render(raw, snap, tracker, window):
+    """Draw the latest tracking state onto a camera frame (in place) and mirror it.
+
+    Runs on whichever frame is newest, so the preview moves at camera speed
+    while MediaPipe works on its own frame; the skeleton is at most one
+    processing step behind the image.
+    """
+    tracker.draw(raw, snap["results"])
+    frame = cv2.flip(raw, 1)
+    h, w = frame.shape[:2]
+    hand, tip, mode = snap["hand"], snap["tip"], snap["mode"]
+    if snap["zone_y"] is not None:
+        cv2.line(frame, (0, snap["zone_y"]), (w, snap["zone_y"]), PURPLE, 1, cv2.LINE_AA)
+    if hand:
+        # Which fingers the module sees as extended (green) or curled (grey).
+        for i, (letter, up) in enumerate(zip(FINGER_NAMES, snap["fingers"])):
+            c = (w - 170 + i * 32, 30)
+            cv2.circle(frame, c, 13, GREEN if up else GREY, -1 if up else 2, cv2.LINE_AA)
+            put(frame, letter, (c[0] - 7, c[1] + 6), (255, 255, 255), 0.5, 1)
+    if hand and snap["candidate"]:
+        # Hold ring (Phase 1 dwell ring) around the palm.
+        r = int(hand_size(hand) * 1.1)
+        cv2.ellipse(frame, pt(hand[9]), (r, r), -90, 0, 360 * snap["progress"], PURPLE, 5, cv2.LINE_AA)
+        put(frame, snap["candidate"], (int(hand[9][0]) - r, int(hand[9][1]) - r - 10), PURPLE, 0.6)
+    if mode == "maestro":
+        for a, b in zip(snap["trail"], snap["trail"][1:]):
+            cv2.line(frame, pt(a), pt(b), PURPLE, 4, cv2.LINE_AA)
+        if tip:
+            cv2.circle(frame, pt(tip), 12, STATE_STYLE[snap["seg_state"]][1], 3, cv2.LINE_AA)
+
+    if window:                     # in the web app the card's badge shows the mode
+        put(frame, f"{mode.upper()} MODE", (16, 32), PURPLE, 0.8)
+    if mode == "maestro":
+        label, color = STATE_STYLE[snap["seg_state"]] if hand else ("SHOW YOUR HAND", RED)
+        put(frame, label, (16, 64), color, 0.7)
+    elif not hand:
+        put(frame, "SHOW YOUR HAND", (16, 64), GREY, 0.7)
+    if snap["result"]:
+        put(frame, snap["result"][0], (16, 104), snap["result"][1], 1.0)
+    if window:
+        put(frame, "hold love-you sign or press m = switch mode   q = quit", (16, h - 72), GREY, 0.5, 1)
+        if snap["socket"]:
+            put(frame, snap["socket"][0], (16, h - 44), snap["socket"][1], 0.55, 1)
+            put(frame, snap["server"], (16, h - 16), GREY, 0.55, 1)
+    return frame
 
 
 def main():
@@ -114,19 +162,30 @@ def main():
                 data.update(score=round(score, 3), hand=args.hand)
             client.send("gesture_detected", data)
 
+    # The camera is read on its own thread: MediaPipe always gets the newest
+    # frame (no backlog), and the preview streams every frame with the latest
+    # tracking drawn on it, instead of only the frames MediaPipe finished.
+    overlay = {"snap": None}
+
+    def on_frame(raw):              # runs on the camera thread
+        snap = overlay["snap"]
+        if snap and stream.ready():
+            stream.publish(render(raw.copy(), snap, tracker, False))
+
     cap = cv2.VideoCapture(args.camera)
+    camera = CameraReader(cap, on_frame).start()
     present, last_seen = None, 0.0
     last_result, last_result_t = None, 0.0
+    seq = 0
     try:
-        while cap.isOpened():
-            ok, raw = cap.read()
-            if not ok:
-                break
+        while True:
+            raw, seq = camera.next_frame(seq)
+            if raw is None:
+                if camera.failed:
+                    break
+                continue
             now = time.monotonic()
             results, body = tracker.process(raw)
-            tracker.draw(raw, results)
-            frame = cv2.flip(raw, 1)
-            h, w = frame.shape[:2]
 
             if state["requested"]:
                 set_mode(state["requested"])
@@ -160,6 +219,7 @@ def main():
             # Maestro mode: the index fingertip's path, classified by DollarPy.
             # The shoulders (Pose) give the gesture zone when the body is in view.
             stroke = None
+            zone_y = None
             tip = hand[INDEX_TIP][:2] if hand else None
             if state["mode"] == "maestro":
                 stroke = segmenter.update(now, tip, body.shoulder_mid if body else None,
@@ -167,7 +227,6 @@ def main():
                                           scale=FINGER_SCALE * hand_size(hand) if hand else None)
                 if body:
                     zone_y = int(body.shoulder_mid[1] + segmenter.cfg.zone_below_shoulders * body.shoulder_width)
-                    cv2.line(frame, (0, zone_y), (w, zone_y), PURPLE, 1, cv2.LINE_AA)
             else:
                 segmenter.update(now, None)
             if stroke:
@@ -180,43 +239,23 @@ def main():
                     print(f"rejected     best {match.name} {match.score:.2f}")
                     last_result = (f"not sure ({match.name}? {match.score:.2f})", AMBER)
 
-            # --- drawing ---
-            if hand:
-                # Which fingers the module sees as extended (green) or curled (grey).
-                for i, (letter, up) in enumerate(zip(FINGER_NAMES, finger_states(hand))):
-                    c = (w - 170 + i * 32, 30)
-                    cv2.circle(frame, c, 13, GREEN if up else GREY, -1 if up else 2, cv2.LINE_AA)
-                    put(frame, letter, (c[0] - 7, c[1] + 6), (255, 255, 255), 0.5, 1)
-            if hand and poses.candidate:
-                # Hold ring (Phase 1 dwell ring) around the palm.
-                r = int(hand_size(hand) * 1.1)
-                cv2.ellipse(frame, pt(hand[9]), (r, r), -90, 0, 360 * poses.progress, PURPLE, 5, cv2.LINE_AA)
-                put(frame, poses.candidate, (int(hand[9][0]) - r, int(hand[9][1]) - r - 10), PURPLE, 0.6)
-            if state["mode"] == "maestro":
-                for a, b in zip(segmenter.points, segmenter.points[1:]):
-                    cv2.line(frame, pt(a), pt(b), PURPLE, 4, cv2.LINE_AA)
-                if tip:
-                    cv2.circle(frame, pt(tip), 12, STATE_STYLE[segmenter.state][1], 3, cv2.LINE_AA)
+            # What to draw: a snapshot, so the camera thread never sees half an update.
+            socket_line = None
+            if client:
+                socket_line = ("socket: connected", GREEN) if client.connected else ("socket: waiting for server", AMBER)
+            snap = {
+                "results": results, "hand": hand, "tip": tip, "mode": state["mode"], "zone_y": zone_y,
+                "fingers": finger_states(hand) if hand else None,
+                "candidate": poses.candidate, "progress": poses.progress,
+                "trail": list(segmenter.points), "seg_state": segmenter.state,
+                "result": last_result if last_result and now - last_result_t < RESULT_SHOW_FOR else None,
+                "socket": socket_line, "server": state["server"],
+            }
+            overlay["snap"] = snap
 
-            if args.window:                     # in the web app the card's badge shows the mode
-                put(frame, f"{state['mode'].upper()} MODE", (16, 32), PURPLE, 0.8)
-            if state["mode"] == "maestro":
-                label, color = STATE_STYLE[segmenter.state] if hand else ("SHOW YOUR HAND", RED)
-                put(frame, label, (16, 64), color, 0.7)
-            elif not hand:
-                put(frame, "SHOW YOUR HAND", (16, 64), GREY, 0.7)
-            if last_result and now - last_result_t < RESULT_SHOW_FOR:
-                put(frame, last_result[0], (16, 104), last_result[1], 1.0)
-            stream.publish(frame)
             if not args.window:
                 continue
-            put(frame, "hold love-you sign or press m = switch mode   q = quit", (16, h - 72), GREY, 0.5, 1)
-            if client:
-                status, c = ("socket: connected", GREEN) if client.connected else ("socket: waiting for server", AMBER)
-                put(frame, status, (16, h - 44), c, 0.55, 1)
-                put(frame, state["server"], (16, h - 16), GREY, 0.55, 1)
-
-            cv2.imshow("Maestro - gestures", frame)
+            cv2.imshow("Maestro - gestures", render(raw.copy(), snap, tracker, True))
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
                 break
@@ -225,6 +264,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        camera.stop()
         cap.release()
         cv2.destroyAllWindows()
         stream.close()

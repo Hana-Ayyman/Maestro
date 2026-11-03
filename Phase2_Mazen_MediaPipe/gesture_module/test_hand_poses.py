@@ -143,6 +143,24 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual([n for _, n in fired], ["fist"])
         self.assertAlmostEqual(fired[0][0], 1.0, delta=0.05)
 
+    def test_direction_poses_repeat_while_held(self):
+        """Holding thumb-left keeps moving left, like holding an arrow key."""
+        fired = self.run_frames(self.frames("thumb_left", 3))
+        self.assertEqual([n for _, n in fired], ["thumb_left"] * 4)      # 0.5 s, then every 0.8 s
+        self.assertAlmostEqual(fired[1][0] - fired[0][0], 0.8, delta=0.05)
+
+    def test_other_poses_do_not_repeat(self):
+        for name in ("thumb_up", "thumb_down", "open_palm", "fist"):
+            self.assertEqual([n for _, n in self.run_frames(self.frames(name, 3))], [name], name)
+
+    def test_moving_hand_pauses_repeat(self):
+        det = H.StaticPoseDetector()
+        fired = [det.update(i / self.FPS, "point_down", (300, 300), 100) for i in range(int(0.6 * self.FPS))]
+        self.assertEqual([f for f in fired if f], ["point_down"])
+        start = len(fired)
+        moving = [det.update((start + i) / self.FPS, "point_down", (300 + i * 10, 300), 100) for i in range(45)]
+        self.assertEqual([f for f in moving if f], [])
+
     def test_mode_switch_needs_longer_hold(self):
         self.assertEqual(self.run_frames(self.frames("love_you", 1.2)), [])
         self.assertEqual([n for _, n in self.run_frames(self.frames("love_you", 2))], ["love_you"])

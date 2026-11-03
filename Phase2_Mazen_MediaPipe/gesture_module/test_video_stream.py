@@ -9,7 +9,7 @@ import unittest
 
 import numpy as np
 
-from video_stream import FrameStream
+from video_stream import CameraReader, FrameStream
 
 
 def free_port():
@@ -56,6 +56,42 @@ class StreamTest(unittest.TestCase):
         stream = FrameStream(port=free_port())
         stream.publish(np.zeros((480, 640, 3), np.uint8))
         self.assertIsNone(stream._jpeg)
+
+
+class FakeCamera:
+    """Delivers numbered frames at 30 fps, then fails."""
+
+    def __init__(self, frames=30):
+        self.left = frames
+        self.n = 0
+
+    def set(self, *args):
+        return True
+
+    def read(self):
+        if self.left == 0:
+            return False, None
+        time.sleep(1 / 30)
+        self.left -= 1
+        self.n += 1
+        return True, np.full((4, 4, 3), self.n, np.uint8)
+
+
+class CameraReaderTest(unittest.TestCase):
+    def test_slow_processing_gets_newest_frame_and_preview_gets_all(self):
+        previewed = []
+        cam = CameraReader(FakeCamera(30), on_frame=lambda f: previewed.append(int(f[0, 0, 0]))).start()
+        processed, seq = [], 0
+        while True:
+            frame, seq = cam.next_frame(seq)
+            if frame is None:
+                break
+            processed.append(int(frame[0, 0, 0]))
+            time.sleep(0.1)                                   # MediaPipe is slower than the camera
+        self.assertTrue(cam.failed)
+        self.assertEqual(previewed, list(range(1, 31)))       # the preview saw every frame
+        self.assertLess(len(processed), 15)                   # processing skipped the backlog
+        self.assertGreaterEqual(processed[-1], 28)            # and stayed on the newest frames
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ finger (up / down / left / right) is read from that finger itself.
 
   classify_hand()     - which pose the hand is showing in this frame
   StaticPoseDetector  - fires a pose once it has been held still long enough,
-                        ignoring short glitches
+                        ignoring short glitches; direction poses repeat while held
 """
 import math
 from dataclasses import dataclass
@@ -26,6 +26,9 @@ HAND_GESTURES = [
     "point_down",
 ]
 MODE_SWITCH = "love_you"    # 🤟 held = switch between hand mode and Maestro mode
+# Direction poses repeat while held, like an arrow key, so moving the
+# highlight twice needs no other pose in between.
+REPEATING = {"thumb_left", "thumb_right", "point_up", "point_down"}
 ALL_POSES = HAND_GESTURES + [MODE_SWITCH]
 
 WRIST, THUMB_MCP, THUMB_TIP = 0, 2, 4
@@ -103,12 +106,14 @@ class PoseConfig:
     grace: float = 0.25         # misreads / lost frames shorter than this are ignored
     release: float = 0.3        # a pose must be gone this long before it can fire again
     cooldown: float = 0.8       # minimum gap between any two fired poses
+    repeat_every: float = 0.8   # a held direction pose (REPEATING) fires again this often
     max_speed: float = 2.0      # palm lengths / s; a moving hand is not holding a pose
     speed_smoothing: float = 0.5
 
 
 class StaticPoseDetector:
-    """Fires a pose once when it has been held; holding longer does not repeat it.
+    """Fires a pose once when it has been held. Holding longer repeats only the
+    direction poses (REPEATING), every `repeat_every` seconds, like an arrow key.
 
     A different reading (or no hand) must last longer than `grace` before it
     replaces the pose being held, so a few bad frames do not restart the hold.
@@ -157,8 +162,19 @@ class StaticPoseDetector:
         if self._speed > self.cfg.max_speed:
             self._since = t
 
-        if self.candidate is None or self.candidate == self._fired:
+        if self.candidate is None:
             self.progress = 0.0
+            return None
+        if self.candidate == self._fired:
+            if self.candidate not in REPEATING or name != self.candidate or self._speed > self.cfg.max_speed:
+                self.progress = 0.0
+                return None
+            since_last = t - self._last_fire
+            self.progress = min(1.0, since_last / self.cfg.repeat_every)
+            if since_last >= self.cfg.repeat_every:
+                self._fired_seen = self._last_fire = t
+                self.progress = 0.0
+                return self.candidate
             return None
         held = t - self._since
         self.progress = min(1.0, held / self.hold_time(self.candidate))

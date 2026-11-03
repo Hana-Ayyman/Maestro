@@ -15,7 +15,7 @@ Maestro has two gesture modes.
 
 ## Hand mode: 8 poses
 
-Hold the pose still. A ring fills around your hand and the pose fires after **0.5 s**. The fist (Back) needs **1 s**, because a hand closing on its way between other poses briefly makes a fist. Holding it longer does not repeat it; drop your hand (or change pose) and show it again to repeat. A moving hand never fires. Misreads shorter than 0.25 s are ignored, so a flickering reading does not restart the hold.
+Hold the pose still. A ring fills around your hand and the pose fires after **0.5 s**. The fist (Back) needs **1 s**, because a hand closing on its way between other poses briefly makes a fist. The four direction poses (thumb left / right, point up / down) repeat every 0.8 s while you keep holding them, like holding an arrow key, so you can move the highlight several steps or change the volume without another pose in between. The other poses fire once; drop your hand (or change pose) and show it again to repeat them. A moving hand never fires. Misreads shorter than 0.25 s are ignored, so a flickering reading does not restart the hold.
 
 The five circles in the top-right corner show which fingers the module sees as extended (T I M R P = thumb, index, middle, ring, pinky). If a pose isn't recognised, check them first.
 
