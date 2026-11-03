@@ -35,7 +35,7 @@ Phase II rubric: 8 items, 10 points.
 
 ## How to run
 
-You need Node 18+ and Python 3.10–3.12. Start order doesn't matter: every module reconnects every 2 s. One terminal per line, all from the repo root:
+You need Node 18+ and Python 3.10–3.12. Start order doesn't matter: every module reconnects every 2 s. On Windows, `start-maestro.bat` does all of this (after the one-time setup) and `stop-maestro.bat` stops it. By hand, one terminal per line, all from the repo root:
 
 ```
 # once

@@ -66,4 +66,4 @@ You need Node 18+ and Python 3.10–3.12. Python setup, once, from the repo root
 cd ui && npm install && npm run dev        # http://localhost:5173
 ```
 
-To run every module together, follow [**How to run** in `TASKS.md`](TASKS.md#how-to-run).
+To run every module together on Windows, double-click **`start-maestro.bat`**: it opens each module in a minimised window, then the app in its own Chrome window. **`stop-maestro.bat`** closes it all. The manual steps are in [**How to run** in `TASKS.md`](TASKS.md#how-to-run).
