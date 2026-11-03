@@ -18,19 +18,19 @@ Phase II rubric: 8 items, 10 points.
 | Mazen | **README for Phase II** (was task 11): overview, architecture, team and repository map | none | [`README.md`](README.md) |
 | Mazen | **Message format update** (§6 of context-rules): added `ui_state` message type, new `load_content.action` values (`focus_up/down/left/right`, `select`, `pause`, `resume`), and `victory` gesture | Socket Programming | [`Phase2_Mazen_MediaPipe/message-format.json`](Phase2_Mazen_MediaPipe/message-format.json) |
 | Ahmed + Mazen | **`ui_state` routing in the server**: the server now accepts `ui_state` from the UI and forwards it to the context module. 9 tests pass. | Socket Programming | [`Server - Ahmed/server.py`](Server%20-%20Ahmed/server.py) |
+| Marwan | **Context module**: handles gesture, Bluetooth, presence and UI-state messages using the agreed context rules; includes 29 offline tests. | Load Different Content based on Context | [`context_module.py`](context_module.py), [`test_context.py`](test_context.py), [`fake_server.py`](fake_server.py) |
+| Marwan | **Phase II PACT analysis**: documents how Phase II changes people, activities, context, and technology. | PACT Analysis (1 pt) | [`docs/pact-analysis-phase2.md`](docs/pact-analysis-phase2.md) |
 
 ## To do
 
 | # | Task | Owner | Rubric item | Details |
 |---|---|---|---|---|
 | 1 | **Survey results** | Adel | Survey & Critical Analysis | Export the Google Form answers (.csv), run `python docs/survey/analyze_survey.py responses.csv -o docs/survey/results.md`, then write the key findings in §2 of the survey document. |
-| 2 | **Confirm or change the context rules** | Marwan (with Hana) | Load Different Content (2 pts) | Read [`docs/context-rules.md`](docs/context-rules.md) (rules R1–R9 and the gestures-by-screen table) and tell Hana what to change. This blocks task 3. |
-| 3 | **Build the context module** | Marwan | Load Different Content (2 pts) | A Python module that connects to the server, receives gestures + Bluetooth + presence + `ui_state`, applies the context rules, and sends `load_content`. Until it's ready, the app's built-in copy of the rules lets us demo. |
-| 4 | **PACT Analysis for Phase II** | Marwan | PACT Analysis (1 pt) | Update Phase 1 §3.2–3.6 for the new technology: Bluetooth replaces ArUco cards, MediaPipe + DollarPy replaces object detection, highlight replaces hand cursor, two gesture modes, no voice. Written deliverable, no code, no blockers. |
-| 5 | **Test Bluetooth with real phones** | Adel | Use Bluetooth | Use a laptop with Bluetooth, or a USB Bluetooth dongle. Follow the five demo steps in [`bluetooth_module/DESIGN.md` §7](bluetooth_module/DESIGN.md). |
-| 6 | **Set up your phone for sign-in** | Everyone | Use Bluetooth | Install **nRF Connect**. In its Advertiser tab, advertise your name: **U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed**, e.g. `MAESTRO-U2`. Keep the app open during the demo. |
-| 7 | **Full integration test** | Ahmed (leads), everyone | All technical items | Run every module together (see "How to run") and act out the scenario steps 1–15 in [`docs/scenario.md`](docs/scenario.md). |
-| 8 | **Prepare the submission** | Everyone | All | Put the Scenario, PACT and Survey into the Phase II report. Fill in the rubric sheet ([`docs/HCI Project (Phase II) rubric.docx`](docs/HCI%20Project%20(Phase%20II)%20rubric.docx)): project name *Maestro*, the GitHub and Trello links, and everyone's IDs. |
+| 2 | **Confirm or change the context rules** | Marwan (with Hana) | Load Different Content (2 pts) | Review [`docs/context-rules.md`](docs/context-rules.md) (rules R1–R9 and the gestures-by-screen table) with Hana; update the module if any changes are agreed. |
+| 3 | **Test Bluetooth with real phones** | Adel | Use Bluetooth | Use a laptop with Bluetooth, or a USB Bluetooth dongle. Follow the five demo steps in [`bluetooth_module/DESIGN.md` §7](bluetooth_module/DESIGN.md). |
+| 4 | **Set up your phone for sign-in** | Everyone | Use Bluetooth | Install **nRF Connect**. In its Advertiser tab, advertise your name: **U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed**, e.g. `MAESTRO-U2`. Keep the app open during the demo. |
+| 5 | **Full integration test** | Ahmed (leads), everyone | All technical items | Run every module together (see "How to run") and act out the scenario steps 1–15 in [`docs/scenario.md`](docs/scenario.md). |
+| 6 | **Prepare the submission** | Everyone | All | Put the Scenario, PACT and Survey into the Phase II report. Fill in the rubric sheet ([`docs/HCI Project (Phase II) rubric.docx`](docs/HCI%20Project%20(Phase%20II)%20rubric.docx)): project name *Maestro*, the GitHub and Trello links, and everyone's IDs. |
 
 ## How to run
 
@@ -47,6 +47,7 @@ cd Phase2_Mazen_MediaPipe/gesture_module && pip install -r requirements.txt && p
 cd bluetooth_module && pip install -r requirements.txt && python bluetooth_module.py
 
 # 4. Context module (Marwan)
+python context_module.py
 
 # 5. UI bridge + app (Hana)
 pip install -r ui/bridge/requirements.txt && python ui/bridge/ui_bridge.py
@@ -58,6 +59,7 @@ cd ui && npm install && npm run dev        # http://localhost:5173
 | Module | Command | Result |
 |---|---|---|
 | Server | `cd "Server - Ahmed" && python test_server.py` | 9 tests OK |
+| Context | `python -m unittest test_context -v` | 29 tests OK |
 | Bluetooth | `cd bluetooth_module && python test_presence.py` | 16 tests OK |
 | Hand poses | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_hand_poses.py` | 11 tests OK |
 | Arm gestures | `cd Phase2_Mazen_MediaPipe/gesture_module && python test_recognizer.py` | 7 tests OK |
