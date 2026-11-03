@@ -1,0 +1,273 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Maestro mockups</title>
+<style>
+:root{
+  --bg:#0E0F14; --panel:#16181F; --panel2:#1E2029; --line:#2A2D38;
+  --text:#F2F3F7; --muted:#9AA0B2; --dim:#6B7084;
+  --accent:#7C5CFF; --accent2:#A58BFF; --ok:#3DDC97; --warn:#FFB547; --bad:#FF5C7A; --pink:#FF6FB5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
+.screen{width:1440px;height:900px;position:relative;overflow:hidden;background:var(--bg);display:none}
+.screen.on{display:block}
+.emoji{font-family:"Noto Color Emoji",sans-serif}
+/* layout */
+.side{position:absolute;left:0;top:0;bottom:132px;width:236px;background:#0A0B0F;padding:26px 18px;border-right:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.5px;margin-bottom:30px}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--pink));display:grid;place-items:center;font-size:18px}
+.nav a{display:flex;align-items:center;gap:12px;padding:12px 12px;border-radius:12px;color:var(--muted);font-weight:600;font-size:15px;margin-bottom:4px;text-decoration:none}
+.nav a.act{background:var(--panel2);color:var(--text)}
+.nav a .obj{margin-left:auto;font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:2px 6px;font-weight:600}
+.side h6{font-size:11px;letter-spacing:1.2px;color:var(--dim);margin:26px 12px 10px;font-weight:700}
+.pl-mini{display:flex;align-items:center;gap:10px;padding:7px 12px;color:var(--muted);font-size:14px}
+.pl-mini i{width:30px;height:30px;border-radius:6px;display:block;flex:none}
+.userchip{position:absolute;left:18px;right:18px;bottom:18px;display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--panel)}
+.av{border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.main{position:absolute;left:236px;right:0;top:0;bottom:132px;padding:28px 36px;overflow:hidden}
+.main h1{font-size:34px;letter-spacing:-.8px;font-weight:800}
+.main h2{font-size:21px;font-weight:750;margin:26px 0 14px;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:15px;margin-top:6px}
+/* camera */
+.cam{position:absolute;top:18px;right:18px;width:262px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.cam .feed{height:132px;border-radius:10px;background:radial-gradient(ellipse at 50% 120%,#3a3550 0,#1b1a26 55%,#121219 100%);position:relative;overflow:hidden}
+.cam .feed .person{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);width:110px;height:120px;border-radius:55px 55px 20px 20px;background:#2a2838}
+.cam .feed .head{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:46px;height:54px;border-radius:50%;background:#2f2c40}
+.cam .feed svg{position:absolute;inset:0}
+.cam .stat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);padding:7px 4px 2px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
+.cam .stat b{color:var(--text)}
+.cam .row2{display:flex;gap:6px;padding:4px 4px 2px}
+.tag{white-space:nowrap;font-size:10px;padding:3px 7px;border-radius:7px;background:var(--panel2);color:var(--muted);font-weight:650}
+.tag.ok{color:var(--ok)} .tag.warn{color:var(--warn)} .tag.ac{color:var(--accent2)}
+.rec{position:absolute;top:8px;left:8px;font-size:10px;font-weight:700;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px;color:#fff;display:flex;gap:5px;align-items:center}
+/* hints strip */
+.hints{position:absolute;left:0;right:0;bottom:88px;height:44px;background:#121319;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 18px;z-index:5}
+.hints .lbl{font-size:11px;letter-spacing:1.2px;font-weight:800;color:var(--dim);margin-right:6px}
+.chip{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text);background:var(--panel2);border:1px solid var(--line);padding:5px 11px 5px 8px;border-radius:999px;white-space:nowrap}
+.chip .emoji{font-size:16px}
+.chip.hl{border-color:var(--accent);background:rgba(124,92,255,.16)}
+.chip small{color:var(--muted);font-weight:500}
+.hints .voice{margin-left:auto}
+/* player bar */
+.player{position:absolute;left:0;right:0;bottom:0;height:88px;background:#0A0B0F;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:18px}
+.player .np{display:flex;align-items:center;gap:12px;width:330px}
+.art{border-radius:8px;position:relative;overflow:hidden;flex:none}
+.player .t{font-weight:700;font-size:14.5px}.player .a{color:var(--muted);font-size:12.5px;margin-top:2px}
+.ctrls{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+.btns{display:flex;align-items:center;gap:22px;color:var(--muted);font-size:18px}
+.btns .pp{width:40px;height:40px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:16px}
+.bar{height:5px;border-radius:5px;background:#33364A;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--text);display:block}
+.prog{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);width:560px}
+.prog .bar{flex:1}
+.vol{width:300px;display:flex;align-items:center;gap:10px;justify-content:flex-end;color:var(--muted);font-size:13px}
+.vol .bar{width:120px}
+/* cards */
+.grid{display:grid;gap:18px}
+.card{background:var(--panel);border-radius:14px;padding:14px;position:relative}
+.card .art{width:100%;aspect-ratio:1;border-radius:10px;margin-bottom:12px}
+.card .t{font-weight:700;font-size:14.5px}.card .a{color:var(--muted);font-size:12.5px;margin-top:4px}
+/* cursor */
+.cursor{position:absolute;z-index:40;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+  background:conic-gradient(var(--accent2) 0 var(--p,60%),rgba(255,255,255,.12) var(--p,60%) 100%);display:grid;place-items:center;filter:drop-shadow(0 4px 12px rgba(124,92,255,.6))}
+.cursor::before{content:"";width:40px;height:40px;border-radius:50%;background:rgba(14,15,20,.85);position:absolute}
+.cursor .emoji{position:relative;font-size:20px}
+.cursor .tip{position:absolute;left:62px;top:14px;white-space:nowrap;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px}
+.target{outline:3px solid var(--accent2);outline-offset:3px;box-shadow:0 0 0 8px rgba(124,92,255,.15)}
+/* toast */
+.toast{position:absolute;z-index:45;left:50%;transform:translateX(-50%);bottom:182px;background:#fff;color:#111;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.toast small{color:#666;font-weight:600;margin-left:8px;font-size:12.5px}
+.toast .emoji{font-size:20px}
+/* track list */
+.tl{width:100%;border-collapse:collapse;font-size:14px}
+.tl th{text-align:left;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tl td{padding:9px 12px;color:var(--muted)}
+.tl td.tt{color:var(--text);font-weight:650;display:flex;align-items:center;gap:12px}
+.tl tr.cur td{background:rgba(124,92,255,.14)}
+.tl tr.cur td:first-child{border-radius:10px 0 0 10px}.tl tr.cur td:last-child{border-radius:0 10px 10px 0}
+.tl tr.playing td.tt{color:var(--ok)}
+.scrollzone{position:absolute;left:236px;right:0;height:34px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.6px;background:linear-gradient(to top,rgba(124,92,255,.10),transparent)}
+.dim{position:absolute;inset:0;background:rgba(5,6,9,.72);z-index:30}
+.modal{position:absolute;z-index:35;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.kbd{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.key{height:54px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:18px}
+.key.wide{grid-column:span 2;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+</style></head>
+<body>
+
+<script>
+const PALS=[["#7C5CFF","#FF6FB5"],["#00C2A8","#1E5BFF"],["#FFB547","#FF5C7A"],["#3DDC97","#0E7C66"],["#5AC8FA","#7C5CFF"],["#FF8A5B","#7A2E8E"],["#E9E36B","#2FA37A"],["#B48CFF","#3A2C7A"],["#FF5C7A","#2B1D3A"],["#44E0FF","#2E3A8C"]];
+function art(i,size,rad){const [a,b]=PALS[i%PALS.length];const shapes=[
+ `<circle cx="70" cy="40" r="28" fill="rgba(255,255,255,.22)"/><circle cx="30" cy="78" r="18" fill="rgba(0,0,0,.18)"/>`,
+ `<rect x="18" y="18" width="64" height="64" rx="10" transform="rotate(18 50 50)" fill="rgba(255,255,255,.18)"/>`,
+ `<path d="M0 70 Q25 45 50 70 T100 70 V100 H0Z" fill="rgba(0,0,0,.22)"/><circle cx="72" cy="30" r="12" fill="rgba(255,255,255,.35)"/>`,
+ `<path d="M10 90 L50 15 L90 90Z" fill="rgba(255,255,255,.18)"/>`,
+ `<circle cx="50" cy="50" r="34" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><circle cx="50" cy="50" r="14" fill="rgba(0,0,0,.25)"/>`][i%5];
+ return `<div class="art" style="width:${size}px;height:${size}px;${rad?'border-radius:'+rad+'px;':''}background:linear-gradient(135deg,${a},${b})"><svg viewBox="0 0 100 100" width="100%" height="100%" preserveAspectRatio="none">${shapes}</svg></div>`}
+function artFill(i){return art(i,0).replace(/width:0px;height:0px;/,'width:100%;aspect-ratio:1;')}
+const SONGS=[["Neon Tides","Lumen Park","3:41"],["Paper Satellites","The Quiet Hours","4:05"],["Midnight Orchard","Sora Vale","3:18"],["Glasshouse","Kito & Rae","2:57"],["Slow Burn Avenue","Northwind","3:52"],["Amber Static","Delta June","4:20"],["Low Tide Letters","Marlow","3:09"],["Cloudline","Ivo Reyes","3:33"],["Velvet Arcade","Halcyon Kids","2:49"],["Driftwood Radio","June Ochre","3:26"]];
+const USERS=[["Adel","#7C5CFF"],["Hana","#FF6FB5"],["Mazen","#00C2A8"],["Marwan","#FFB547"],["Ahmed","#5AC8FA"]];
+const E=s=>`<span class="emoji">${s}</span>`;
+
+function hand(x,y,s,pose){ // simple 21-landmark skeleton
+  const P={open:[[0,0],[-14,-8],[-24,-18],[-30,-28],[-36,-36],[-12,-34],[-14,-50],[-15,-60],[-16,-69],[-2,-36],[-2,-54],[-2,-65],[-2,-75],[8,-34],[10,-50],[11,-60],[12,-68],[17,-28],[21,-40],[23,-48],[25,-55]],
+  point:[[0,0],[-14,-8],[-20,-18],[-16,-26],[-10,-28],[-10,-34],[-12,-50],[-13,-62],[-14,-72],[-2,-32],[0,-38],[-2,-28],[-3,-24],[7,-30],[8,-35],[6,-26],[5,-22],[14,-26],[15,-31],[13,-24],[12,-20]],
+  pinch:[[0,0],[-14,-8],[-22,-18],[-24,-28],[-20,-36],[-10,-34],[-14,-44],[-18,-38],[-20,-36],[-2,-36],[-2,-54],[-2,-65],[-2,-75],[8,-34],[10,-50],[11,-60],[12,-68],[17,-28],[21,-40],[23,-48],[25,-55]]}[pose||'open'];
+  const C=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+  const p=P.map(([a,b])=>[x+a*s,y+b*s]);
+  return `<g>${C.map(([a,b])=>`<line x1="${p[a][0]}" y1="${p[a][1]}" x2="${p[b][0]}" y2="${p[b][1]}" stroke="#A58BFF" stroke-width="1.6"/>`).join('')}${p.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${i==8&&pose=='point'?3.2:1.9}" fill="${i==8&&pose=='point'?'#3DDC97':'#fff'}"/>`).join('')}</g>`}
+
+function cam(o={}){const st=o.status||'Tracking',col=o.col||'var(--ok)';
+  return `<div class="cam"><div class="feed"><div class="rec"><span class="dot" style="background:#FF5C7A;box-shadow:none;width:6px;height:6px"></span>LIVE · 30 fps</div><div class="head"></div><div class="person"></div>
+  <svg viewBox="0 0 220 132">${o.box||''}${o.nohand?'':hand(o.hx||150,o.hy||118,o.hs||1.05,o.pose)}${o.extra||''}</svg></div>
+  <div class="stat"><span class="dot" style="background:${col};box-shadow:0 0 8px ${col}"></span><b>${st}</b>&nbsp;·&nbsp;${o.sub||'Right hand · 1 of 1'}</div>
+  <div class="row2"><span class="tag ok">${E('💡')} Light OK</span><span class="tag ok">Distance OK</span><span class="tag ac">${o.gest||'☝️ Point'}</span></div></div>`}
+
+function side(active){const items=[["Home","🏠","home"],["Search","🔍","search"],["Library","📚","library","📖 book"]];
+ return `<div class="side"><div class="logo"><div class="mark">${E('🎼')}</div>Maestro</div>
+ <div class="nav">${items.map(([n,i,k,o])=>`<a class="${k==active?'act':''}">${E(i)} ${n}${o?`<span class="obj">${E(o.split(' ')[0])} ${o.split(' ')[1]}</span>`:''}</a>`).join('')}</div>
+ <h6>YOUR PLAYLISTS</h6>
+ ${[["Favorites",0],["Chill",1,"☕"],["Workout",2,"🧴"],["Study Focus",3],["Road Trip",4]].map(([n,i,o])=>`<div class="pl-mini">${art(i,30,6)}${n}${o?`<span style="margin-left:auto;font-size:12px" class="emoji">${o}</span>`:''}</div>`).join('')}
+ <div class="userchip"><div class="av" style="width:36px;height:36px;background:#FF6FB5">H</div><div><div style="font-weight:700;font-size:14px">Hana</div><div style="color:var(--dim);font-size:11.5px">Show your card to switch</div></div></div></div>`}
+
+function hints(chips,hl){return `<div class="hints"><span class="lbl">GESTURES</span>${chips.map((c,i)=>`<span class="chip ${hl===i?'hl':''}">${E(c[0])} ${c[1]}${c[2]?` <small>${c[2]}</small>`:''}</span>`).join('')}<span class="chip voice">${E('🎙️')} Voice backup <small>say “Maestro…”</small></span></div>`}
+const STD=[["✋","Play/Pause"],["👈👉","Prev / Next"],["🤏","Pinch ↕ Volume"],["☝️","Point + hold 1.5s = Select"],["✊","Hold 1s = Back"],["🤟","Help"]];
+function player(o={}){const s=SONGS[o.i||0];return `<div class="player"><div class="np">${art(o.i||0,56)}<div><div class="t">${s[0]}</div><div class="a">${s[1]}</div></div><span class="emoji" style="margin-left:10px;font-size:18px">${o.fav?'💜':'🤍'}</span></div>
+ <div class="ctrls"><div class="btns"><span>⤮</span><span>⏮</span><span class="pp">${o.paused?'▶':'❚❚'}</span><span>⏭</span><span>↻</span></div>
+ <div class="prog"><span>1:12</span><div class="bar"><i style="width:34%"></i></div><span>${s[2]}</span></div></div>
+ <div class="vol">${E('🤏')} <span>${E('🔊')}</span><div class="bar"><i style="width:${o.vol||62}%;background:var(--accent2)"></i></div><span>${o.vol||62}%</span></div></div>`}
+function cursor(x,y,p,tip,em){return `<div class="cursor" style="left:${x}px;top:${y}px;--p:${p}%">${E(em||'☝️')}${tip?`<span class="tip">${tip}</span>`:''}</div>`}
+function toast(em,txt,sm){return `<div class="toast">${E(em)} ${txt}${sm?`<small>${sm}</small>`:''}</div>`}
+
+const S={};
+/* 1 USER SELECT */
+S.users=()=>`
+<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,#2a1f5c 0,#0E0F14 60%)"></div>
+<div class="logo" style="position:absolute;left:40px;top:32px"><div class="mark">${E('🎼')}</div>Maestro</div>
+${cam({box:`<rect x="58" y="44" width="70" height="46" rx="4" fill="none" stroke="#3DDC97" stroke-width="2"/><text x="60" y="40" fill="#3DDC97" font-size="9" font-weight="700" font-family="Inter">User card: HANA · 0.94</text>`,hx:178,hy:120,gest:'🪪 Card seen',sub:'Card held up'})}
+<div style="position:absolute;left:0;right:0;top:150px;text-align:center"><h1 style="font-size:46px;letter-spacing:-1.2px;font-weight:800">Who’s listening?</h1>
+<div class="sub" style="font-size:17px;margin-top:10px">Point at your profile and hold, or hold your printed user card up to the camera</div></div>
+<div style="position:absolute;left:0;right:0;top:310px;display:flex;justify-content:center;gap:34px">
+${USERS.concat([["Guest","#3A3D4C"]]).map(([n,c],i)=>`<div style="text-align:center;width:150px"><div class="av ${i==1?'target':''}" style="width:150px;height:150px;font-size:56px;background:${c};${i==5?'border:2px dashed #6B7084;':''}">${i==5?E('👤'):n[0]}</div>
+<div style="margin-top:16px;font-weight:700;font-size:18px">${n}</div><div style="color:var(--dim);font-size:12.5px;margin-top:4px">${i==5?'No history saved':'Card #'+(i+1)}</div></div>`).join('')}</div>
+${cursor(470,420,85,'Hana · 0.2s left')}
+${toast('🪪','Card recognised: Hana','Signing in… ✊ hold to cancel')}
+<div style="position:absolute;left:0;right:0;bottom:36px;display:flex;justify-content:center;gap:10px">
+<span class="chip">${E('☝️')} Point + hold 1.5s <small>select profile</small></span><span class="chip hl">${E('🪪')} Show user card <small>instant sign-in</small></span><span class="chip">${E('🎙️')} Say <small>“I’m Hana”</small></span><span class="chip">${E('🤟')} Help</span></div>`;
+
+/* 2 HOME */
+S.home=()=>`${side('home')}<div class="main">
+<h1>Good evening, Hana</h1><div class="sub">Show a ${E('☕')} cup for Chill · a ${E('📖')} book for your Library</div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px;width:880px">
+${[["Favorites",0],["Chill",1,"☕"],["Workout",2,"🧴"],["Study Focus",3],["Road Trip",4],["Daily Mix 1",5]].map(([n,i,o],k)=>`<div class="${k==1?'target':''}" style="display:flex;align-items:center;gap:14px;background:var(--panel2);border-radius:10px;overflow:hidden;height:64px;padding-right:14px">${art(i,64,1)}<b style="font-size:15px">${n}</b>${o?`<span class="pill" style="margin-left:auto">${E(o)} object</span>`:''}</div>`).join('')}</div>
+<h2>Recently played</h2>
+<div class="grid" style="grid-template-columns:repeat(6,1fr)">${[2,5,6,7,8,9].map(i=>`<div class="card">${artFill(i)}<div class="t">${SONGS[i][0]}</div><div class="a">${SONGS[i][1]}</div></div>`).join('')}</div>
+</div>
+${cam({gest:'☕ Cup · 0.88',box:`<rect x="20" y="70" width="34" height="40" rx="4" fill="none" stroke="#3DDC97" stroke-width="2"/><text x="20" y="66" fill="#3DDC97" font-size="9" font-weight="700" font-family="Inter">cup 0.88</text>`,hx:60,hy:124,hs:.8,sub:'Object in view'})}
+${toast('☕','Cup detected — opening “Chill”','Keep it in view 1s · ✊ cancel')}
+${hints(STD)}${player({i:2})}`;
+
+/* 3 NOW PLAYING */
+S.now=()=>`${side('')}<div class="main" style="background:radial-gradient(ellipse at 30% 30%,rgba(124,92,255,.35),transparent 60%)">
+<div style="display:flex;gap:48px;align-items:center;margin-top:110px">
+<div style="position:relative">${art(0,380,18)}<div class="pill" style="position:absolute;left:14px;bottom:14px;background:rgba(0,0,0,.6);color:#fff">${E('👍')} Thumbs up = Favorite</div></div>
+<div style="width:500px"><div style="color:var(--accent2);font-weight:800;font-size:12px;letter-spacing:1.4px">NOW PLAYING · FROM “CHILL”</div>
+<div style="font-size:54px;font-weight:850;letter-spacing:-1.6px;margin-top:10px;line-height:1.02">Neon Tides</div>
+<div style="font-size:20px;color:var(--muted);margin-top:10px">Lumen Park · Afterglow (2025)</div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:30px;font-size:13px;color:var(--muted)"><span>1:12</span><div class="bar" style="flex:1;height:7px"><i style="width:34%"></i></div><span>3:41</span></div>
+<div style="display:flex;align-items:center;gap:34px;margin-top:26px;font-size:26px;color:var(--muted)">
+<div style="text-align:center"><div>⤮</div></div>
+<div style="text-align:center"><div>⏮</div><div style="font-size:11px;margin-top:6px">${E('👈')} swipe</div></div>
+<div style="text-align:center"><div style="width:76px;height:76px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:26px">❚❚</div><div style="font-size:11px;margin-top:6px">${E('✋')} open palm</div></div>
+<div style="text-align:center"><div>⏭</div><div style="font-size:11px;margin-top:6px">swipe ${E('👉')}</div></div>
+<div style="text-align:center"><div style="font-size:30px" class="emoji">💜</div><div style="font-size:11px;margin-top:6px">${E('👍')} fav</div></div></div>
+<div style="margin-top:30px;background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:16px">
+<span class="emoji" style="font-size:30px">🤏</span><div style="flex:1"><div style="font-weight:750;font-size:14px">Pinch held — move up/down for volume</div><div style="color:var(--muted);font-size:12px;margin-top:3px">Left/right = seek ±10 s · release to set</div>
+<div class="bar" style="height:8px;margin-top:10px"><i style="width:74%;background:var(--accent2)"></i></div></div><div style="font-size:26px;font-weight:800">74%</div></div>
+</div></div>
+<div style="position:absolute;right:30px;top:250px;width:110px;height:300px;border-radius:60px;background:rgba(124,92,255,.10);border:1px dashed var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 0;color:var(--accent2);font-weight:800;font-size:13px">▲ louder<span class="emoji" style="font-size:34px">🤏</span>▼ softer</div>
+</div>
+${cam({pose:'pinch',gest:'🤏 Pinch',sub:'Right hand · volume mode'})}
+${toast('🔊','Volume 74%','')}
+${hints([["✋","Play/Pause"],["👈👉","Prev / Next"],["🤏","Pinch ↕ Volume, ↔ Seek"],["👍","Favorite"],["✌️","Add to playlist"],["✊","Back"],["🤟","Help"]],2)}${player({vol:74,fav:true})}`;
+
+/* 4 SEARCH */
+const KEYS="QWERTYUIOPASDFGHJKL⌫ZXCVBNM";
+S.search=()=>`${side('search')}<div class="main">
+<h1>Search</h1>
+<div style="display:flex;gap:12px;margin-top:18px;width:860px">
+<div style="flex:1;height:58px;border-radius:14px;background:var(--panel2);border:2px solid var(--accent);display:flex;align-items:center;padding:0 18px;font-size:20px;font-weight:650">${E('🔍')}&nbsp; mid<span style="display:inline-block;width:2px;height:24px;background:var(--accent2);margin-left:2px"></span><span style="margin-left:auto;font-size:12px;color:var(--muted)">Air keyboard · point + hold 0.8s per key</span></div>
+<div style="width:150px;border-radius:14px;background:rgba(61,220,151,.12);border:2px solid var(--ok);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:750;font-size:14px;color:var(--ok)">${E('🎙️')} Speak instead</div></div>
+<div style="display:flex;gap:28px;margin-top:50px">
+<div style="width:640px;background:var(--panel);border-radius:18px;padding:16px">
+<div class="kbd">${KEYS.split('').map((k,i)=>`<div class="key ${k=='D'?'target':''}" style="${k=='⌫'?'grid-column:span 1;color:var(--warn)':''}">${k}</div>`).join('')}
+<div class="key wide" style="grid-column:span 2">␣ space</div><div class="key" style="font-size:13px;color:var(--accent2)">${E('✊')}esc</div></div>
+<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">${["midnight","midnight orchard","mid tempo chill"].map(s=>`<span class="pill">↗ ${s}</span>`).join('')}</div></div>
+<div style="flex:1;max-width:360px"><div style="font-weight:750;font-size:15px;margin-bottom:10px">Top results</div>
+${[2,7,5,4].map((i,k)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;${k==0?'background:var(--panel2)':''}">${art(i,46,6)}<div><div style="font-weight:700;font-size:14px">${SONGS[i][0]}</div><div style="color:var(--muted);font-size:12px">Song · ${SONGS[i][1]}</div></div>${k==0?`<span class="pill" style="margin-left:auto">${E('✌️')} add</span>`:''}</div>`).join('')}</div></div>
+</div>
+${cursor(438,302,55,'“D” · hold')}
+${cam({pose:'point',gest:'☝️ Point',extra:`<g transform="translate(14,96)"><rect width="74" height="18" rx="9" fill="rgba(61,220,151,.2)"/><text x="10" y="12.5" fill="#3DDC97" font-size="9" font-weight="700" font-family="Inter">MIC STANDBY</text></g>`})}
+${hints([["☝️","Point + hold 0.8s = Type key"],["🤏","Pinch = Backspace"],["✊","Close keyboard"],["🎙️","“search midnight”"],["🤟","Help"]],0)}${player({i:2})}`;
+
+/* 5 LIBRARY */
+S.library=()=>`${side('library')}<div class="main">
+<h1>Your Library</h1><div class="sub">Opened by showing a ${E('📖')} book · Point + hold to open a playlist</div>
+<div style="display:flex;gap:8px;margin-top:18px">${["Playlists","Favorites","Artists","Recently added"].map((t,i)=>`<span class="pill" style="${i==0?'background:#fff;color:#000':''};font-size:13px;padding:8px 14px">${t}</span>`).join('')}</div>
+<div class="grid" style="grid-template-columns:repeat(5,1fr);margin-top:22px;width:870px">
+<div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--panel);border:2px dashed var(--line)"><div style="width:100%;aspect-ratio:1;border-radius:10px;display:grid;place-items:center;background:var(--panel2);font-size:60px;color:var(--accent2);margin-bottom:12px">+</div><div class="t">New playlist</div><div class="a">or say “create playlist…”</div></div>
+${[["Favorites",0,"86 songs"],["Chill",1,"32 songs · ☕"],["Workout",2,"41 songs · 🧴"],["Study Focus",3,"27 songs"],["Road Trip",4,"55 songs"],["Arabic Classics",5,"19 songs"],["Rainy Days",6,"23 songs"],["Throwbacks",7,"64 songs"],["Late Night",8,"18 songs"]].map(([n,i,c],k)=>`<div class="card ${k==3?'target':''}">${artFill(i)}<div class="t">${n}</div><div class="a">Playlist · ${c}</div></div>`).join('')}
+</div></div>
+${cursor(1060,262,40,'Study Focus')}
+${cam({pose:'point',gest:'☝️ Point'})}
+<div class="scrollzone" style="bottom:132px">▼ HOVER HERE TO SCROLL</div>
+${hints([["☝️","Point + hold 1.5s = Open"],["☝️","Hover edge = Scroll"],["✊","Back"],["📖","Book = Library"],["☕","Cup = Chill"],["🤟","Help"]],0)}${player({i:2})}`;
+
+/* 6 PLAYLIST VIEW */
+S.playlist=()=>`${side('library')}<div class="main" style="padding-top:0">
+<div style="margin:0 -36px;padding:28px 36px 22px;background:linear-gradient(180deg,rgba(0,194,168,.45),transparent);display:flex;align-items:flex-end;gap:26px">
+${art(1,190,12)}<div><div style="font-size:12px;font-weight:800;letter-spacing:1.3px">PLAYLIST · OBJECT SHORTCUT ${E('☕')}</div><div style="font-size:64px;font-weight:850;letter-spacing:-2px;line-height:1.05;margin-top:6px">Chill</div><div class="sub">Hana · 32 songs · 1 h 54 min</div>
+<div style="display:flex;gap:10px;margin-top:14px"><span class="pill" style="background:var(--ok);color:#06281b;font-size:13px;padding:8px 14px">${E('✋')} Play all</span><span class="pill" style="font-size:13px;padding:8px 14px">⤮ Shuffle</span><span class="pill" style="font-size:13px;padding:8px 14px">${E('🎙️')} “add Glasshouse to Chill”</span></div></div></div>
+<table class="tl" style="width:900px"><tr><th style="width:40px">#</th><th>TITLE</th><th>ALBUM</th><th>ADDED</th><th style="width:70px">⏱</th></tr>
+${[2,0,3,6,9,7].map((i,k)=>`<tr class="${k==2?'cur':''} ${k==1?'playing':''}"><td>${k==1?'<span style="color:var(--ok)">▶</span>':k+1}</td><td class="tt">${art(i,38,5)}<div>${SONGS[i][0]}<div style="color:var(--muted);font-weight:500;font-size:12px">${SONGS[i][1]}</div></div>${k==2?`<span class="pill" style="margin-left:14px;background:var(--accent);color:#fff">${E('👍')} fav · ${E('✌️')} add to…</span>`:''}</td><td>${['Orchard Sessions','Afterglow','Glass','Letters','Ochre','Cloudline'][k]}</td><td>${k+2} days ago</td><td>${SONGS[i][2]}</td></tr>`).join('')}</table>
+</div>
+${cursor(600,412,30,'')}
+${cam({gest:'👍 Thumbs up',sub:'Thumbs up held'})}
+${toast('💜','“Glasshouse” added to Favorites','✊ Undo · 3s')}
+<div class="scrollzone" style="bottom:132px">▼ HOVER HERE TO SCROLL</div>
+${hints([["☝️","Point = Highlight row"],["☝️","Hold 1.5s = Play row"],["👍","Favorite row"],["✌️","Add row to playlist"],["✊","Back"],["🤟","Help"]],2)}${player({i:0})}`;
+
+/* 7 ADD TO PLAYLIST */
+S.add=()=>S.playlist().replace(/<div class="toast">.*?<\/div>/,'').replace(/<div class="cursor".*?<\/span><\/div>/,'')+`<div class="dim"></div>
+<div class="modal" style="left:420px;top:110px;width:600px;padding:26px">
+<div style="display:flex;align-items:center;gap:14px">${art(3,64,8)}<div><div style="font-size:12px;color:var(--accent2);font-weight:800;letter-spacing:1.2px">${E('✌️')} ADD TO PLAYLIST</div><div style="font-size:22px;font-weight:800;margin-top:4px">Glasshouse <span style="color:var(--muted);font-weight:500;font-size:16px">· Kito & Rae</span></div></div></div>
+<div style="margin-top:20px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;border:2px dashed var(--accent);background:rgba(124,92,255,.08)"><div style="width:48px;height:48px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-size:26px;color:var(--accent2)">+</div><div><div style="font-weight:750">Create new playlist</div><div style="color:var(--muted);font-size:12.5px">Name it by voice — “create playlist <i>Sunset Drive</i>” — or with the air keyboard</div></div></div>
+${[["Workout",2,"41 songs"],["Study Focus",3,"27 songs"],["Road Trip",4,"55 songs"],["Rainy Days",6,"23 songs"]].map(([n,i,c],k)=>`<div class="${k==1?'target':''}" style="display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:12px;background:var(--panel2)">${art(i,48,8)}<div><div style="font-weight:700">${n}</div><div style="color:var(--muted);font-size:12.5px">${c}</div></div></div>`).join('')}</div>
+<div style="display:flex;justify-content:space-between;margin-top:18px;color:var(--muted);font-size:13px;font-weight:600"><span>${E('☝️')} Point + hold 1.5s to choose</span><span>${E('✊')} Fist 1s to cancel</span></div></div>
+<div class="modal" style="left:1050px;top:560px;width:330px;padding:16px;border-color:var(--ok)"><div style="display:flex;align-items:center;gap:10px"><span class="emoji" style="font-size:22px">🎙️</span><b style="color:var(--ok)">Listening…</b><span style="margin-left:auto;display:flex;gap:3px;align-items:end;height:18px">${[8,14,18,10,16,6,12].map(h=>`<i style="display:block;width:3px;height:${h}px;background:var(--ok);border-radius:2px"></i>`).join('')}</span></div>
+<div style="margin-top:10px;font-size:15px">“create playlist <b>Sunset Drive</b>”</div><div style="color:var(--muted);font-size:12px;margin-top:6px">Music ducked to 20% while listening · ${E('👍')} confirm · ${E('✊')} cancel</div></div>
+${cursor(810,428,70,'Study Focus · 0.5s')}`;
+
+/* 8 HELP OVERLAY */
+const HELP=[["✋","Open palm","Play / pause"],["👈👉","Swipe left / right","Previous / next track"],["🤏","Pinch + move ↕ / ↔","Volume / seek ±10s"],["👍","Thumbs up","Add to Favorites · confirm"],["👎","Thumbs down","Remove from Favorites"],["☝️","Point + hold 1.5s","Move cursor · select"],["✌️","Victory (two fingers)","Add to playlist"],["✊","Fist, hold 1s","Back · cancel · undo"],["🤟","“I love you” sign, hold 1s","Open / close this help"],["🙌","Two open palms","Pause gesture control"]];
+S.help=()=>S.home().replace(/<div class="toast">.*?<\/div>/,'')+`<div class="dim" style="background:rgba(5,6,9,.95)"></div>
+<div style="position:absolute;inset:40px 60px 40px 60px;z-index:36">
+<div style="display:flex;align-items:baseline;gap:16px"><h1 style="font-size:38px;font-weight:850;letter-spacing:-1px">Gesture guide</h1><span style="color:var(--muted)">Hold ${E('🤟')} again or ${E('✊')} fist to close</span></div>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:22px">
+${HELP.map(([e,g,a],k)=>`<div style="background:var(--panel);border:1px solid ${k==8?'var(--accent)':'var(--line)'};border-radius:16px;padding:16px;height:158px"><div class="emoji" style="font-size:40px">${e}</div><div style="font-weight:800;font-size:15px;margin-top:10px">${a}</div><div style="color:var(--muted);font-size:12.5px;margin-top:5px">${g}</div></div>`).join('')}</div>
+<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:14px;margin-top:16px">
+<div style="background:var(--panel);border-radius:16px;padding:16px"><div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:var(--accent2)">SHOW AN OBJECT</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:10px;font-size:13.5px">${[["📖","Book","Library"],["☕","Cup","Chill playlist"],["🧴","Bottle","Workout playlist"],["📱","Phone","Pause (call)"],["🪪","User card","Switch user"]].map(([e,o,a])=>`<div>${E(e)} <b>${o}</b> <span style="color:var(--muted)">→ ${a}</span></div>`).join('')}</div></div>
+<div style="background:var(--panel);border-radius:16px;padding:16px"><div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:var(--ok)">VOICE BACKUP · SAY “MAESTRO…”</div>
+<div style="margin-top:10px;font-size:13.5px;line-height:1.75;color:var(--muted)">“search <b style="color:#fff">…</b>” · “play <b style="color:#fff">…</b>”<br>“create playlist <b style="color:#fff">…</b>” · “add to <b style="color:#fff">…</b>”<br>“next” · “pause” · “volume up” · “cancel”</div></div>
+<div style="background:var(--panel);border-radius:16px;padding:16px"><div style="font-size:12px;font-weight:800;letter-spacing:1.2px;color:var(--warn)">TRACKING TIPS</div>
+<div style="margin-top:10px;font-size:13.5px;line-height:1.75;color:var(--muted)">Sit 0.5–1.5 m from the camera<br>Keep your hand inside the frame, palm facing it<br>Hand ring: ${E('🟢')} tracked ${E('🟡')} adjust ${E('🔴')} lost</div></div></div></div>
+${cam({pose:'open',gest:'🤟 Help',sub:'Right hand · held 1.0s'})}`;
+
+const order=['users','home','now','search','library','playlist','add','help'];
+const q=new URLSearchParams(location.search).get('s');
+(q?[q]:order).forEach(k=>{const d=document.createElement('div');d.className='screen on';d.id=k;d.innerHTML=S[k]();document.body.appendChild(d); if(!q){d.style.marginBottom='20px'}});
+</script>
+</body></html>

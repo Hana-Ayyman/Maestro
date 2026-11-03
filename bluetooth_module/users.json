@@ -1,0 +1,37 @@
+[
+  {
+    "user_id": "U1",
+    "name": "Adel",
+    "ble_name": "MAESTRO-U1",
+    "device_address": null,
+    "device_name": null
+  },
+  {
+    "user_id": "U2",
+    "name": "Hana",
+    "ble_name": "MAESTRO-U2",
+    "device_address": null,
+    "device_name": null
+  },
+  {
+    "user_id": "U3",
+    "name": "Mazen",
+    "ble_name": "MAESTRO-U3",
+    "device_address": null,
+    "device_name": null
+  },
+  {
+    "user_id": "U4",
+    "name": "Marwan",
+    "ble_name": "MAESTRO-U4",
+    "device_address": null,
+    "device_name": null
+  },
+  {
+    "user_id": "U5",
+    "name": "Ahmed",
+    "ble_name": "MAESTRO-U5",
+    "device_address": null,
+    "device_name": null
+  }
+]
