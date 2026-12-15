@@ -175,3 +175,64 @@ These are kept from Phase 1 as design, but nobody is building them now:
 - the two-palm gesture lock.
 
 The rubric for Phase II does not include them. Bluetooth (C1) replaces user cards, and presence (C2) replaces the phone-call pause.
+
+---
+
+## 8. Phase IV: new context signals, rules R10–R16 and the context theme
+
+Phase IV brings back object detection (now YOLO) and adds the face, emotion and gaze. **Every context signal now changes the look of the interface as well as its content**, through `content.theme` (§8.3). This answers the Phase II feedback: a female user, a male user, the morning and the evening must each *look* different, not only show different playlists.
+
+### 8.1 New signals
+
+| # | Signal | Comes from | Message |
+|---|---|---|---|
+| C6 | **Whose face** is in front of the camera; for unknown faces an estimated gender and age band | Gesture process, `vision/face` (YuNet + SFace; age/gender models) | `face_identified`, `face_lost` |
+| C7 | **Facial expression** (8 FER+ classes, smoothed over 3 s) | `vision/emotion` | `emotion_changed` |
+| C8 | **Objects** in view: cup, bottle, phone (YOLO11n + ByteTrack IDs) | `vision/objects` | `object_detected`, `object_lost` |
+| C9 | **A shape drawn with an object** (its tracked path, $1 recognizer) | `vision/objects` | `object_gesture` |
+| C10 | **Where the user looks** on the screen (calibrated gaze, 15 Hz) | `vision/gaze` | `gaze_point` (UI only) |
+| C11 | **The user's profile:** gender and age band (U1–U5 in `backend/seed.py`) | Backend | none |
+
+### 8.2 Rules
+
+| Rule | When | Condition | Then `load_content` | The user sees |
+|---|---|---|---|---|
+| **R10. Face sign-in** | `face_identified` for U1–U5 | No active user | As R2, `trigger.kind: "face"` | Home for that user, in their theme. If their phone is also in range, the tracking card shows "Face ✓ Phone ✓". |
+| **R10b. Face confirms** | `face_identified` | The face is the active user | `content.identity {user_id, face, phone}` | Identity badges on the tracking card |
+| **R11. Unknown face** | `face_identified {user_id: "unknown"}` | No active user | R6 (Guest) with the estimated gender and age in the theme | Guest Home, themed for the person in front of the camera |
+| **R11b. Guest leaves** | `face_lost` for the guest | 20 s with no face | **Delete** the guest's data (`DELETE /users/guest/data`), then R1 | "Who's listening?" |
+| **R12. Cup** | `object_detected {cup}` | A user is active | `screen: playlist`, `content.playlist: "Study Focus"`, tint `focus` | Study Focus opens in a warm coffee tint |
+| **R12. Bottle** | `object_detected {bottle}` | A user is active | Workout, tint `energetic` | Workout opens in an energetic orange tint |
+| **R12. Phone** | `cell phone` in view for 2 s | Music playing | `action: pause`, toast "Phone call? Paused" | Music pauses (Phase 1's phone-call rule, back) |
+| **R12c. Object gone** | `object_lost` | | Theme without the object tint | The tint fades out |
+| **R13. Emotion** | `emotion_changed` | At most one change per 10 s | `content.emotion`, `suggested`, tint | Happy → golden tint, suggests Happy Moments. Sad → soft blue, suggests Comfort. Angry/disgust → calming green, suggests Calm. Surprise → violet. Neutral → no tint. |
+| **R13-C. Create** | Happy for 5 s while a song plays | | **Create** "Happy Moments" if missing and add the song; toast with ✊ Undo | "😊 Added to Happy Moments · ✊ Undo" |
+| **R13-D. Delete** | A skip (`next_track`) within 10 s of an angry or disgusted expression | A playlist is playing | **Delete** the song from that playlist; toast with ✊ Undo | "Removed from Chill · ✊ Undo" |
+| **R8-U. Update** | The time band changes, or a user signs in during a new band | | **Update** the user's mix: rename "Daily Mix 1" to "Morning / Afternoon / Evening / Night Mix" and refill it with songs of the band's mood | The mix tile renames itself and the whole theme changes |
+| **R14. Gaze** | `gaze_point` (in the UI) | Gaze calibrated | Looking at an item for 0.8 s moves the highlight there; the item you look at grows; Home's quick picks are ordered by how long you looked at them | The highlight follows your eyes; 👍 selects |
+| **R15. Age** | Age band `senior` (profile, or estimated) | | Theme scale 1.25 | Bigger text and buttons, more contrast (Phase 1 persona Karim) |
+| **R16. Object gesture** | `object_gesture` | | The same action as the matching arm gesture (circle = play/pause, swipes = next/previous/volume, check = like, z = back) | Circle a bottle in the air to pause |
+
+### 8.3 Context theme (`content.theme`)
+
+Every `load_content` carries `content.theme = {base, accent, tint, scale}`. The UI maps the names to colours in `ui/src/config/themes.ts`, the only place theme colours live, and fades between themes in 600 ms.
+
+| Part | Decided by | Values |
+|---|---|---|
+| `base` (background, panels, sidebar, player bar) | Time of day (R8 bands) | `morning` warm sunrise slate · `afternoon` bright cool slate · `evening` the mockups' deep purple night · `night` near-black, dimmed, low blue |
+| `accent` (logo, headings, tiles, progress, art glow) | Gender: profile for U1–U5, estimated for guests | `female` rose/pink family · `male` blue/teal family · `neutral` the mockups' purple |
+| `tint` (a colour wash and glow over the whole screen) | Object in view, else emotion | `focus` (cup), `energetic` (bottle), `happy`, `sad`, `angry`, `surprise`, or none |
+| `scale` | Age band | `1.0`, or `1.25` for seniors |
+
+**Never themed:** gesture feedback stays purple `#7C5CFF` (highlight, hint chips, gesture glow) and OK stays green `#3DDC97` in every theme, so a recognised gesture always looks the same.
+
+### 8.4 New `content` keys
+
+| Key | Type | Used by |
+|---|---|---|
+| `theme` | `{base, accent, tint, scale}` | Every rule |
+| `emotion` | string | R13 |
+| `object` | string or null | R12 |
+| `identity` | `{user_id, face, phone}` | R10b |
+| `toast` | `{text, emoji, undo?: {op, playlist_id, song_id}}` | CRUD rules: the UI shows it and runs `undo` on ✊ within 3 s |
+| `refresh` | boolean | CRUD rules: the UI reloads its data |

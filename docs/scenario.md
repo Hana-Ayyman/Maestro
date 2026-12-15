@@ -74,3 +74,37 @@ Karim (61) has arthritis and sits about 1.5 m from the laptop.
 | Socket programming | Every step: each row lists its socket messages |
 | Load different content based on context | 1 (user and time of day), 6 (newcomer), 7 (mode), 10–12 (screen), 13–14 (presence), 15 (user left) |
 | Implementation of Figma interface | Screens 1, 2, 3, 4, 6, 7 appear in order. 5 (Library) and 8 (Help) are reached from the sidebar. |
+
+---
+
+## Phase IV: "Breakfast with Maestro" (the next morning)
+
+Same kitchen, same Nour, **the next morning at 08:10**. Phase IV adds face identification, facial expression, object detection with YOLO, the AR record, gaze and context-driven CRUD. Every step names its rule ([context-rules.md §8](context-rules.md)) and what *looks* different, because each context now changes the theme as well as the content.
+
+| # | What happens | Input | Messages | What Maestro does and shows |
+|---|---|---|---|---|
+| 16 | Nour walks in; her phone is charging in the bedroom | Her **face** in front of the webcam | `face_identified {U2, score 0.58}` → `load_content {home, U2, theme {morning, female}}` | No phone needed: **R10** signs her in by face. Home greets "Good morning, Nour". The whole interface is in the **morning theme** (warm sunrise slate) with her **rose accent** (R8, female profile). Yesterday evening was deep purple. |
+| 17 | She puts her **coffee cup** on the counter | YOLO sees `cup` (track #4) | `object_detected {cup, 4}` → `load_content {playlist "Study Focus", tint focus}` | **R12**: Study Focus opens with a **warm coffee tint**. On the tracking card's camera view, a **3D vinyl record** spins above the cup with the song title on its label (AR). It follows the cup when she slides it. |
+| 18 | She draws a circle in the air **with the cup** | The cup's tracked path, **$1** → `circle` | `object_gesture {cup, circle}` → `{action: "play_pause"}` | **R16**: the music pauses and the AR record stops spinning. Another circle resumes it. |
+| 19 | She smiles at a song she loves | Expression **happy** for 5 s | `emotion_changed {happy}` → theme tint `happy`; after 5 s → **Create** | **R13**: a golden glow. **R13-C**: "😊 Added to Happy Moments · ✊ Undo" — the playlist is **created** the first time, then the song is added. |
+| 20 | A song comes on that annoys her; she frowns and skips it | Expression **angry**, then 👉 | `emotion_changed {angry}`, `gesture_detected {thumb_right}` → `{action: "next_track", toast …}` | **R13**: calming green tint. **R13-D**: "Removed from Study Focus · ✊ Undo" — the song is **deleted** from the playlist. She lets the undo expire. |
+| 21 | Hands busy kneading, she **looks** at the *Chill* tile and gives a 👍 with a floured thumb | Gaze dwell 0.8 s on the tile, then 👍 | `gaze_point` ×15 Hz (UI), `gesture_detected {thumb_up}` → `{action: "select"}` | **R14**: the tile she looks at grows and the highlight jumps to it; 👍 opens it. Her looks are added to the **gaze heatmap** (`/heatmap`). |
+| 22 | Her grandfather Karim (not registered) sits down after she leaves | **Unknown face**, estimated male, senior | `face_identified {unknown, male, senior}` → `load_content {home, guest, theme {morning, male, scale 1.25}}` | **R11 + R15**: Guest Home in a **blue accent** with **25 % bigger text and buttons**. |
+| 23 | Karim's phone rings; he holds it up | YOLO sees `cell phone` for 2 s | `object_detected {cell phone}` → `{action: "pause"}` | **R12**: "Phone call? Paused." |
+| 24 | Karim leaves | No face for 20 s | `face_lost {unknown}` → **Delete** guest data → `load_content {users}` | **R11b**: the guest's temporary data is **deleted**; back to "Who's listening?". |
+| 25 | That evening Nour renames her mix | Library → playlist → **Rename**, on-screen keyboard | REST `PATCH /users/U2/playlists/…` | **Update**. At 18:00 the context module had already renamed "Daily Mix 1" to **"Evening Mix"** and refilled it with calm songs (**R8-U**), as the theme turned evening. |
+
+### Phase IV rubric coverage
+
+| Rubric item (Phase IV sheet) | Shown in step(s) |
+|---|---|
+| CRUD content based on the context | 19 (Create), 16–17 & 21 (Read), 25 (Update), 20 & 24 (Delete) |
+| Applying context awareness service from the scenario | 16–25 (every row names its rule) |
+| Display AR object | 17–18 |
+| Object detection & tracking using YOLO | 17, 18, 23 |
+| Action recognition using $1 for objects and skeleton | 18 (object path); Maestro mode steps 7–9 now use $1 on the fingertip skeleton path |
+| Capture user ID using face identification | 16, 22 |
+| Facial expression + adaptive interface | 19, 20 |
+| Gaze tracking heatmap + adaptive interface | 21 (and `/heatmap`) |
+| Record experiments / ANOVA | [experiment/protocol.md](experiment/protocol.md) |
+| Heuristic evaluation | [heuristic-evaluation.md](heuristic-evaluation.md) |
