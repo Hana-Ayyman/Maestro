@@ -96,10 +96,12 @@ class FaceStage:
         shared["faces"] = self._faces
         return out
 
-    def draw(self, frame, shared):
+    def draw(self, frame, shared, mirror=False):
         import cv2
         for f in shared.get("faces", [])[:1]:
             x, y, w, h = map(int, f.bbox)
+            if mirror:
+                x = frame.shape[1] - x - w
             label = f"{f.user_id} {f.score:.2f}" if f.user_id else "face"
             cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 92, 124), 2)
             cv2.putText(frame, label, (x, max(14, y - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 92, 124), 2, cv2.LINE_AA)

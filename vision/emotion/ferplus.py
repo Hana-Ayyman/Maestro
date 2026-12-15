@@ -67,7 +67,7 @@ class EmotionStage:
         shared["emotion"] = self.current
         return out
 
-    def draw(self, frame, shared):
+    def draw(self, frame, shared, mirror=False):
         import cv2
         if self.current:
             cv2.putText(frame, f"emotion: {self.current}", (16, frame.shape[0] - 20), cv2.FONT_HERSHEY_SIMPLEX,

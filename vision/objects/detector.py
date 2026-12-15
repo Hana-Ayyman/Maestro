@@ -89,10 +89,12 @@ class ObjectStage:
         shared["objects"] = list(self._current)
         return out
 
-    def draw(self, frame, shared):
+    def draw(self, frame, shared, mirror=False):
         import cv2
         for d in shared.get("objects", []):
             x, y, w, h = d.bbox
+            if mirror:
+                x = frame.shape[1] - x - w
             cv2.rectangle(frame, (x, y), (x + w, y + h), (151, 220, 61), 2)
             cv2.putText(frame, f"{d.label} #{d.track_id}", (x, max(14, y - 6)), cv2.FONT_HERSHEY_SIMPLEX,
                         0.55, (151, 220, 61), 2, cv2.LINE_AA)
