@@ -60,6 +60,8 @@ export interface LoadContentContent {
   toast?: { text: string; emoji?: string; undo?: { op: 'add_song' | 'remove_song'; playlist_id: string; song_id: string } }
   /** Data changed on the backend: reload. */
   refresh?: boolean
+  /** A deletion the context proposes; the UI asks 👍 / ✊ before doing it (R13-D). */
+  confirm?: { op: 'remove_song'; playlist_id: string; song_id: string; text: string }
   [key: string]: unknown
 }
 

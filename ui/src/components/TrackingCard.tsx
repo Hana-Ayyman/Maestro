@@ -9,7 +9,9 @@
 import { useEffect, useState } from 'react'
 import { TIMING } from '../config/context'
 import { GESTURES, MODES, type GestureName } from '../config/gestures'
+import { backendUp } from '../services/http'
 import { useConnection } from '../store/connection'
+import { useGaze } from '../store/gaze'
 import { useSession } from '../store/session'
 import { E } from './Art'
 import { useRecent } from './useRecent'
@@ -69,6 +71,8 @@ export function TrackingCard() {
   const userId = useSession(s => s.activeUserId)
   const nearby = useSession(s => s.nearby)
   const { bridge, server, contextLive } = useConnection()
+  const gazeLast = useGaze(st => st.last)
+  const calibrated = useGaze(st => st.calibrated)
   const user = useUser(userId)
   const fresh = useRecent(last?.at, TIMING.gestureFlashMs)
   const camera = useCameraStream()
@@ -81,6 +85,10 @@ export function TrackingCard() {
     : server ? (contextLive ? 'Server live · context live' : 'Server live · mock context')
     : bridge === 'open' ? 'Bridge up · server not reached' : 'No bridge · mock context'
   const linkCol = server ? 'var(--ok)' : bridge === 'open' ? 'var(--warn)' : 'var(--dim)'
+  // Heuristic evaluation fixes (docs/heuristic-evaluation.md, H1): say when changes are not saved
+  // and whether gaze is working, instead of leaving the user to guess.
+  const saved = backendUp() ? '' : ' · changes not saved'
+  const gazeLive = !!gazeLast && Date.now() - gazeLast.at < 2000
 
   return (
     <div className="cam">
@@ -107,9 +115,10 @@ export function TrackingCard() {
         <span className={`tag ${present ? 'ok' : 'warn'}`}>{present ? '👋 Present' : '⏳ Away'}</span>
         <span className={`tag ${phone === '📶 No phone' ? '' : 'ok'}`}>{phone}{others ? ` +${others}` : ''}</span>
         {last && <span className="tag ac"><E>{GESTURES[last.name].emoji}</E> {GESTURES[last.name].label}</span>}
+        {server && <span className={`tag ${gazeLive ? 'ok' : ''}`}>{gazeLive ? '👀 Gaze on' : calibrated ? '👀 Gaze lost' : '👀 Calibrate gaze'}</span>}
       </div>
       <div className="stat" style={{ fontSize: 10.5, paddingTop: 4 }}>
-        <span className="dot" style={{ width: 6, height: 6, background: linkCol, boxShadow: 'none' }} />{link}
+        <span className="dot" style={{ width: 6, height: 6, background: linkCol, boxShadow: 'none' }} />{link}{saved}
       </div>
     </div>
   )

@@ -51,8 +51,8 @@ export function Users() {
         <h1 style={{ fontSize: 46, letterSpacing: -1.2, fontWeight: 800 }}>Who’s listening?</h1>
         <div className="sub" style={{ fontSize: 17, marginTop: 10 }}>
           {Object.keys(nearby).length
-            ? 'Your phone signs you in. Or move to your profile and show ' + g('yes')
-            : 'No registered phone nearby. Bring your phone, or move to your profile and show ' + g('yes')}
+            ? 'Your phone signs you in. Or look at the camera, or move to your profile and show ' + g('yes')
+            : 'Look at the camera or bring your phone to sign in. Or move to your profile and show ' + g('yes')}
         </div>
       </div>
       <div style={{ position: 'absolute', left: 0, right: 0, top: 310, display: 'flex', justifyContent: 'center', gap: 34 }}>
