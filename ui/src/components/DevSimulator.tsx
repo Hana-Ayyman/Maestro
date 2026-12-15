@@ -23,6 +23,25 @@ const PHONES: [string, string, number][] = [['U1', 'Adel', -70], ['U2', 'Hana', 
 const EMOTIONS: Emotion[] = ['neutral', 'happy', 'sad', 'angry', 'surprise', 'disgust']
 const OBJECTS: [string, number, string][] = [['cup', 4, '☕'], ['bottle', 2, '🥤'], ['cell phone', 9, '📱']]
 const HOURS: [string, number][] = [['Morning 08:00', 8], ['Afternoon 14:00', 14], ['Evening 20:00', 20], ['Night 01:00', 1], ['Real clock', -1]]
+/** Stage-pixel centre of an element (gaze points are in stage pixels). */
+function stageCenter(el: Element) {
+  const stage = document.getElementById('stage-root')!.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  const k = 1440 / stage.width
+  return { x: (r.left + r.width / 2 - stage.left) * k, y: (r.top + r.height / 2 - stage.top) * k }
+}
+
+/** Simulated gaze: 15 points a second around a target, with webcam-like jitter. */
+function lookAt(targets: { x: number; y: number }[], ms: number) {
+  const start = Date.now()
+  const timer = setInterval(() => {
+    const t = Date.now() - start
+    if (t > ms) return clearInterval(timer)
+    const p = targets[Math.min(targets.length - 1, Math.floor((t / ms) * targets.length))]
+    mockInput.gaze(Math.round(p.x + (Math.random() - 0.5) * 50), Math.round(p.y + (Math.random() - 0.5) * 40))
+  }, 66)
+}
+
 const KEYS: Record<string, Intent> = {
   ArrowRight: 'right', ArrowLeft: 'left', ArrowUp: 'up', ArrowDown: 'down',
   Enter: 'yes', ' ': 'play_pause', Backspace: 'back', Escape: 'back', Delete: 'unlike',
@@ -163,6 +182,24 @@ export function DevSimulator({ open, onToggle }: { open: boolean; onToggle: () =
           <div className="grid grid-cols-2 gap-1">
             <button className={btn} onClick={() => mockInput.objectGesture('bottle', 2, 'circle')}>🥤 ⭕ circle</button>
             <button className={btn} onClick={() => mockInput.objectGesture('bottle', 2, 'swipe_right')}>🥤 ➡️ swipe</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">GAZE (Phase IV · R14)</div>
+        <div className="grid grid-cols-1 gap-1">
+          <button className={btn} onClick={() => {
+            const tiles = document.querySelectorAll('[data-focus-id^="home-pick-"]')
+            if (tiles[3]) lookAt([stageCenter(tiles[3])], 1600)
+          }}>👀 Look at the 4th quick pick (1.6 s → highlight moves)</button>
+          <button className={btn} onClick={() => {
+            const els = [...document.querySelectorAll('#stage-root [data-focus-id]')].slice(0, 14)
+            lookAt(els.map(stageCenter).sort(() => Math.random() - 0.5), 6000)
+          }}>👀 Scan the screen (6 s, for the heatmap)</button>
+          <div className="grid grid-cols-2 gap-1">
+            <Link to="/calibrate" className={btn}>🎯 Calibrate</Link>
+            <Link to="/heatmap" className={btn}>🔥 Heatmap</Link>
           </div>
         </div>
       </section>

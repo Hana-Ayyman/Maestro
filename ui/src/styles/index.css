@@ -147,3 +147,8 @@ body { overflow: hidden; }
 /* Light (afternoon) base: the mockups' white controls need an edge. */
 .screen[data-light="true"] .btns .pp { box-shadow: 0 0 0 1px var(--line); }
 .screen[data-light="true"] .toast { border: 1px solid var(--line); }
+/* Phase IV gaze (R14): the item you look at grows a little, with a soft accent glow. */
+[data-gazed] { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .55), 0 10px 30px rgba(var(--accent-rgb), .25); position: relative; z-index: 3; transition: transform .18s ease, box-shadow .18s ease; }
+.side [data-gazed], .tl [data-gazed] { transform: none; }
+.gaze-dot { position: absolute; z-index: 60; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.55) 0, rgba(255,255,255,.15) 55%, transparent 70%); border: 2px solid rgba(255,255,255,.7); transition: left .06s linear, top .06s linear; }
