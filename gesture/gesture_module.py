@@ -15,6 +15,10 @@ Hold the "love you" sign (thumb, index and pinky up) to switch modes.
 The camera preview is streamed to the web app's tracking card
 (http://127.0.0.1:8766/stream); --window also opens it here.
 
+Phase IV: the same process runs the camera features in vision/pipeline.py on their own
+thread (YOLO objects with $1 object gestures, face ID, emotion, gaze, the AR record).
+Turn any off with --no-objects / --no-face / --no-emotion / --no-gaze / --no-ar.
+
 Run:  python gesture_module.py              (connects to 127.0.0.1:65434)
       python gesture_module.py --no-socket  (camera + recognition only)
       python gesture_module.py --window     (also show the OpenCV window; keys m = mode, q = quit)
@@ -28,12 +32,15 @@ from pathlib import Path
 import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shared"))   # shared/socket_client.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))              # vision/ (Phase IV camera features)
 from gesture_recognizer import GestureClassifier, GestureSegmenter
 from hand_poses import (FINGER_NAMES, INDEX_TIP, MODE_SWITCH, StaticPoseDetector, classify_hand, finger_states,
                         hand_size)
 from skeleton_tracker import SkeletonTracker
 from socket_client import MaestroClient
 from video_stream import CameraReader, FrameStream
+
+from vision.pipeline import STAGE_NAMES, Pipeline
 
 # Phase 1 colours (BGR): purple = gesture, green = OK, amber = warning, red = lost.
 PURPLE = (255, 92, 124)
@@ -56,6 +63,7 @@ RESULT_SHOW_FOR = 1.5
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--camera", type=int, default=0)
+    p.add_argument("--video", help="read this video file instead of the webcam (testing without a camera)")
     p.add_argument("--mode", choices=MODES, default="hand", help="mode to start in")
     p.add_argument("--hand", choices=["right", "left"], default="right", help="arm used in Maestro mode")
     p.add_argument("--host", default="127.0.0.1")
@@ -72,7 +80,32 @@ def parse_args():
     p.add_argument("--no-builtin", action="store_true", help="use only recorded arm templates")
     p.add_argument("--window", action="store_true", help="also show the preview in an OpenCV window")
     p.add_argument("--stream-port", type=int, default=8766, help="port of the preview stream for the web app")
+    # Phase IV camera features (vision/pipeline.py), all on by default
+    for name in STAGE_NAMES:
+        p.add_argument(f"--no-{name}", action="store_true", help=f"turn off the Phase IV {name} stage")
     return p.parse_args()
+
+
+class PacedVideo:
+    """A video file read at its own frame rate, like a webcam (for --video)."""
+
+    def __init__(self, path):
+        self.cap = cv2.VideoCapture(path)
+        self.gap = 1.0 / (self.cap.get(cv2.CAP_PROP_FPS) or 30.0)
+        self.next_t = time.monotonic()
+
+    def read(self):
+        delay = self.next_t - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        self.next_t = max(self.next_t + self.gap, time.monotonic() - self.gap)
+        return self.cap.read()
+
+    def set(self, *args):
+        return self.cap.set(*args)
+
+    def release(self):
+        self.cap.release()
 
 
 def put(frame, text, org, color, scale=0.6, thickness=2):
@@ -144,12 +177,23 @@ def main():
 
     def on_message(message):        # runs on the socket thread
         data = message.get("data", {})
+        if vision is not None:
+            vision.on_message(message)      # calibration, ui_state (AR song, gaze calibration per user)
         if message.get("type") == "load_content":
             state["server"] = f"server: {data.get('screen')} / {data.get('action', '-')}"
         elif message.get("type") == "set_mode" and data.get("mode") in MODES:
             state["requested"] = data["mode"]
 
+    vision = None
     client = None if args.no_socket else MaestroClient(args.host, args.port, on_message=on_message).start()
+
+    def vision_send(msg_type, data):
+        if client:
+            client.send(msg_type, data)
+        elif msg_type != "gaze_point":
+            print(f"[vision] {msg_type} {data}")
+
+    vision = Pipeline.build(vision_send, [n for n in STAGE_NAMES if not getattr(args, f"no_{n}")])
     stream = FrameStream(port=args.stream_port).start()
     print(f"Camera preview: http://127.0.0.1:{args.stream_port}/stream")
     was_connected = False
@@ -179,10 +223,11 @@ def main():
     def on_frame(raw):              # runs on the camera thread
         snap = overlay["snap"]
         if snap and stream.ready():
-            stream.publish(render(raw.copy(), snap, tracker, False))
+            stream.publish(vision.draw(render(raw.copy(), snap, tracker, False)))
 
-    cap = cv2.VideoCapture(args.camera)
+    cap = PacedVideo(args.video) if args.video else cv2.VideoCapture(args.camera)
     camera = CameraReader(cap, on_frame).start()
+    vision.start(camera)
     present, last_seen = None, 0.0
     last_result, last_result_t = None, 0.0
     seq = 0
@@ -214,6 +259,7 @@ def main():
 
             # Hand poses: always read, because the mode switch works in both modes.
             hand = results.main_hand()
+            vision.hand_px = [tuple(p[:2]) for p in hand] if hand else None
             seen = classify_hand(hand) if hand else None
             if state["mode"] != "hand" and seen != MODE_SWITCH:
                 seen = None
@@ -264,7 +310,7 @@ def main():
 
             if not args.window:
                 continue
-            cv2.imshow("Maestro - gestures", render(raw.copy(), snap, tracker, True))
+            cv2.imshow("Maestro - gestures", vision.draw(render(raw.copy(), snap, tracker, True)))
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
                 break
@@ -273,6 +319,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        vision.stop()
         camera.stop()
         cap.release()
         cv2.destroyAllWindows()

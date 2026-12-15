@@ -62,6 +62,17 @@ def test_ui_state_sets_track():
     assert st.track["title"] == "T"
 
 
+
+def test_draws_a_still_record_when_nothing_is_playing():
+    st = ArStage()
+    Obj = type("O", (), {})
+    o = Obj(); o.label, o.bbox, o.track_id = "cup", (280, 300, 80, 100), 4
+    st.process(None, 0.0, {"objects": [o], "hand_px": None})
+    img = np.zeros((480, 640, 3), np.uint8)
+    st.draw(img, {}, mirror=False)
+    assert img.sum() > 0
+
+
 if __name__ == "__main__":
     import sys
     import pytest
