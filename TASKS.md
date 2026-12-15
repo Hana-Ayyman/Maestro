@@ -8,7 +8,7 @@ Everything below is built and tested offline (see [`RUBRIC-PHASE4.md`](RUBRIC-PH
 |---|---|---|---|
 | 1 | **Review your folder** | Everyone | Mazen: `vision/dollar`, `vision/objects`, `vision/pipeline.py`, `gesture/` changes. Adel: `vision/face`, `analysis/`, `docs/experiment/`, `backend/`. Marwan: `context/`, `docs/context-rules.md` §8. Hana: `ui/`, `vision/gaze`, `vision/ar`, `docs/heuristic-evaluation.md`. Ahmed: `server/`, `docs/message-format.json`. |
 | 2 | **Live camera check** | Mazen (leads) | On a laptop with a webcam: `python scripts/get_models.py`, then `start-maestro.bat`. Check a cup (box + AR record), a smile (golden tint), `/calibrate` then look at a tile. |
-| 3 | **Enroll faces** | Everyone | `python -m vision.face.enroll --user U<n> --camera 0` (5 photos each, on the demo laptop). |
+| 3 | **Enroll faces** | Everyone | In the app: sidebar → **Set up** → choose your profile and look at the camera (5 photos each, on the demo laptop). |
 | 4 | **Run the experiment (10 people)** | Everyone, Adel leads | [`docs/experiment/protocol.md`](docs/experiment/protocol.md): consent, `/calibrate`, `/experiment`, about 35 min each. |
 | 5 | **ANOVA results** | Adel | Export the two CSVs, then run `python analysis/anova.py` (see [`analysis/README.md`](analysis/README.md)); paste `docs/experiment/results/results.md` into the report. |
 | 6 | **Heuristic evaluators 2 and 3** | Two teammates | Fill in §4 of [`docs/heuristic-evaluation.md`](docs/heuristic-evaluation.md) on your own, then merge into §5. |
@@ -27,7 +27,7 @@ Phase II rubric: 8 items, 10 points.
 | Hana | **Scenario**: "Cooking dinner with Maestro", Phase II version, plus the Karim variant | Scenario | [`docs/scenario.md`](docs/scenario.md) |
 | Hana + Marwan | **Context rules**: agreed R1–R9 and gestures-by-screen behavior; Marwan confirmed with no changes requested. | Load Different Content based on Context | [`docs/context-rules.md`](docs/context-rules.md) |
 | Adel | **Bluetooth module**: finds registered phones, captures the user ID, and sends `user_discovered` / `user_lost`. 16 offline tests pass. | Use Bluetooth to Capture UserID and discover | [`bluetooth/`](bluetooth/) |
-| Adel | **Survey & Critical Analysis**: comparison with existing products, critique and 15 references, plus the script that analyses the survey answers | Survey & Critical Analysis | [`docs/survey-critical-analysis.md`](docs/survey-critical-analysis.md), [`docs/survey/analyze_survey.py`](docs/survey/analyze_survey.py) |
+| Adel | **Survey & Critical Analysis**: the new Phase II try-out survey (15 questions, task script, SUS), its critique, comparison with existing products, critical analysis of Phase II and 18 references | Survey & Critical Analysis | [`docs/survey-critical-analysis.md`](docs/survey-critical-analysis.md), [`docs/survey/analyze_survey.py`](docs/survey/analyze_survey.py) |
 | Mazen | **Gesture module** (was task 4): MediaPipe Hands (8 hand poses) and MediaPipe Pose + DollarPy (7 arm gestures), two modes switched with 🤟, plus `presence_changed`. 11 + 7 offline tests pass. | Track Skeleton + DollarPy | [`gesture/`](gesture/), [`docs/gestures.md`](docs/gestures.md), [`docs/gesture-decisions.md`](docs/gesture-decisions.md) |
 | Mazen | **Message format** (agreement #2): the JSON schema with an example of each message | Socket Programming | [`docs/message-format.json`](docs/message-format.json) |
 | Ahmed | **Socket server**: TCP `127.0.0.1:65434`, validates and routes by type, attaches the Bluetooth user to each gesture, replays state to late joiners. 8 offline tests pass. | Socket Programming | [`server/`](server/) |
@@ -42,7 +42,7 @@ Phase II rubric: 8 items, 10 points.
 
 | # | Task | Owner | Rubric item | Details |
 |---|---|---|---|---|
-| 1 | **Survey results** | Adel | Survey & Critical Analysis | Export the Google Form answers (.csv), run `python docs/survey/analyze_survey.py responses.csv -o docs/survey/results.md`, then write the key findings in §2 of the survey document. |
+| 1 | **Run the Phase II survey** | Adel | Survey & Critical Analysis | Create the Google Form from §2.3 of [`docs/survey-critical-analysis.md`](docs/survey-critical-analysis.md). At the demo, run the task script (§2.2) with each participant and fill in the observer sheet, then have them fill in the form. Save the export as `docs/survey/phase2-responses.csv` and write §4 from the real answers. Do not report numbers before then. |
 
 | 2 | **Test Bluetooth with real phones** | Adel | Use Bluetooth | Use a laptop with Bluetooth, or a USB Bluetooth dongle. Follow the five demo steps in [`bluetooth/DESIGN.md` §7](bluetooth/DESIGN.md). |
 | 3 | **Set up your phone for sign-in** | Everyone | Use Bluetooth | Install **nRF Connect**. In its Advertiser tab, advertise your name: **U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed**, e.g. `MAESTRO-U2`. Keep the app open during the demo. |
