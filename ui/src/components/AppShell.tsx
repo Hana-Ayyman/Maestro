@@ -24,6 +24,7 @@ import { PlayerBar } from './PlayerBar'
 import { Sidebar } from './Sidebar'
 import { STAGE_ROOT_ID } from './StagePortal'
 import { Toasts } from './Toasts'
+import { ExperimentPanel } from '../overlays/ExperimentPanel'
 import { GazeDot } from './GazeDot'
 import { ThemeLayer, useThemeVars } from './ThemeLayer'
 import { TrackingCard } from './TrackingCard'
@@ -70,6 +71,7 @@ export function AppShell() {
       {!fullBleed && <PlayerBar />}
       <ThemeLayer theme={theme} />
       <GazeDot />
+      <ExperimentPanel />
       <Toasts />
       <GlobalStates />
     </div>

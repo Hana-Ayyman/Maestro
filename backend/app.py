@@ -245,6 +245,13 @@ def create_app(db_path=DEFAULT_DB, seed=True):
         db.wipe_owner("guest")
         return {"wiped": True}
 
+    @app.post("/admin/reset")
+    def reset():
+        """Between experiment participants: music data back to the seed. Trials, SUS and gaze are kept."""
+        db.reset_music()
+        db.seed_if_empty(load())
+        return {"reset": True}
+
     # ---- gaze and experiments -----------------------------------------------------
     @app.post("/gaze/samples")
     def add_gaze(samples: list[GazeSample]):

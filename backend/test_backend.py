@@ -101,6 +101,16 @@ def test_find_by_name(client):
     assert len(p) == 1 and p[0]["name"] == "Chill"
 
 
+
+def test_admin_reset_restores_music_but_keeps_trials(client):
+    client.post("/users/U2/playlists", json={"name": "Temp", "art": 1})
+    client.post("/experiments/trials", json={"participant": "P01", "condition": "hand", "order": 1, "task": "t",
+                                             "start_ts": 1.0, "end_ts": 2.0, "success": True})
+    assert client.post("/admin/reset").json() == {"reset": True}
+    assert not any(p["name"] == "Temp" for p in client.get("/users/U2/playlists").json())
+    assert len(client.get("/experiments/trials.csv").text.splitlines()) == 2
+
+
 if __name__ == "__main__":
     import sys
     import pytest
