@@ -97,6 +97,65 @@ def test_identity_change_reemits():
     assert [m[1]["user_id"] for m in out if m[0] == "face_identified"] == ["U1"]
 
 
+def enrollment(out, phase):
+    return [d for t, d in out if t == "enrollment" and d["phase"] == phase]
+
+
+def test_enrollment_from_the_web_app_saves_and_identifies(tmp_path):
+    f = Fakes()
+    f.faces = [((100, 100, 120, 120), np.eye(128)[7])]          # a face nobody enrolled
+    st = stage(f, enrolled_dir=tmp_path)
+    out, _ = run(st, 1.5)
+    assert [m[1]["user_id"] for m in out if m[0] == "face_identified"] == ["unknown"]
+
+    assert st.on_message({"type": "enrollment", "data": {"phase": "start", "user_id": "U5"}}) == [
+        ("enrollment", {"phase": "progress", "user_id": "U5", "taken": 0, "count": 5})]
+    out, _ = run(st, 6.0, t0=1.5)
+    assert [d["taken"] for d in enrollment(out, "progress")] == [1, 2, 3, 4, 5]
+    assert enrollment(out, "result") == [{"phase": "result", "ok": True, "user_id": "U5",
+                                          "enrolled": ["U1", "U2", "U3", "U5"]}]
+    assert np.load(tmp_path / "U5.npy").shape == (5, 128)
+    # the same face is announced again, now as U5
+    assert [m[1]["user_id"] for m in out if m[0] == "face_identified"] == ["U5"]
+
+
+def test_enrollment_gives_up_without_a_face(tmp_path):
+    f = Fakes()
+    st = stage(f, enrolled_dir=tmp_path)
+    st.on_message({"type": "enrollment", "data": {"phase": "start", "user_id": "U5"}})
+    out, _ = run(st, 11.0)
+    assert enrollment(out, "result") == [{"phase": "result", "ok": False, "user_id": "U5", "reason": "no_face",
+                                          "enrolled": ["U1", "U2", "U3"]}]
+    assert not (tmp_path / "U5.npy").exists()
+
+
+def test_enrollment_cancel_status_and_remove(tmp_path):
+    f = Fakes()
+    f.faces = [((100, 100, 120, 120), E["U2"])]
+    st = stage(f, enrolled_dir=tmp_path)
+    np.save(tmp_path / "U2.npy", np.array([E["U2"]]))
+    st.on_message({"type": "enrollment", "data": {"phase": "start", "user_id": "U5"}})
+    st.on_message({"type": "enrollment", "data": {"phase": "cancel"}})
+    out, _ = run(st, 6.0)
+    assert not enrollment(out, "progress") and "U5" not in st.enrolled
+
+    status = ("enrollment", {"phase": "status", "enrolled": ["U1", "U2", "U3"]})
+    assert st.on_message({"type": "enrollment", "data": {"phase": "status"}}) == [status]
+    assert st.on_message({"type": "enrollment", "data": {"phase": "remove", "user_id": "U2"}}) == [
+        ("enrollment", {"phase": "status", "enrolled": ["U1", "U3"]})]
+    assert not (tmp_path / "U2.npy").exists()
+    out, _ = run(st, 1.5, t0=6.0)                                # U2's face is a stranger again
+    assert [m[1]["user_id"] for m in out if m[0] == "face_identified"] == ["unknown"]
+
+
+def test_enrollment_ignores_bad_user_ids(tmp_path):
+    st = stage(Fakes(), enrolled_dir=tmp_path)
+    for uid in ("../U1", "guest", "", None, 5):
+        assert st.on_message({"type": "enrollment", "data": {"phase": "start", "user_id": uid}}) == []
+        assert st.on_message({"type": "enrollment", "data": {"phase": "remove", "user_id": uid}}) == []
+    assert st._enroll is None and sorted(st.enrolled) == ["U1", "U2", "U3"]
+
+
 def test_age_bucket_mapping():
     assert age_band_of("(0-2)") == "child"
     assert age_band_of("(8-12)") == "child"

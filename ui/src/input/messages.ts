@@ -92,12 +92,17 @@ export type EmotionChangedMsg = Msg<'emotion_changed', { emotion: Emotion; confi
 /** Gaze in stage pixels (1440×900), about 15 per second. */
 export type GazePointMsg = Msg<'gaze_point', { x: number; y: number; conf?: number }>
 export type CalibrationMsg = Msg<'calibration', { phase: 'start' | 'point' | 'done' | 'result' | 'cancel'; x?: number; y?: number; error_px?: number; user_id?: string | null }>
+/** Face enrollment between the Set up screen and the gesture process (vision/face/identify.py). */
+export type EnrollmentMsg = Msg<'enrollment', {
+  phase: 'status' | 'start' | 'cancel' | 'remove' | 'progress' | 'result'
+  user_id?: string; taken?: number; count?: number; ok?: boolean; reason?: string; enrolled?: string[]
+}>
 
 export type MaestroMessage =
   | HelloMsg | GestureDetectedMsg | ModeChangedMsg | SetModeMsg | PresenceChangedMsg
   | UserDiscoveredMsg | UserLostMsg | LoadContentMsg | UiStateMsg
   | ObjectDetectedMsg | ObjectLostMsg | ObjectGestureMsg | FaceIdentifiedMsg | FaceLostMsg
-  | EmotionChangedMsg | GazePointMsg | CalibrationMsg
+  | EmotionChangedMsg | GazePointMsg | CalibrationMsg | EnrollmentMsg
 
 export type MessageType = MaestroMessage['type']
 export type MessageOf<T extends MessageType> = Extract<MaestroMessage, { type: T }>

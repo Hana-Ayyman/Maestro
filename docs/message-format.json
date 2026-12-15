@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "maestro/message-format.json",
   "title": "Maestro socket message",
-  "description": "Every message between Maestro modules. Transport: TCP to the socket server (default 127.0.0.1:65434). Framing: one JSON object per line, UTF-8, terminated by \\n (newline-delimited JSON, not pickle, so the C# / web UI can read it too). The first message a module sends after connecting is 'hello'. Fields: type = message kind; source = which module sent it; ts = Unix time in seconds (float) when the event happened; data = the type-specific payload below. Receivers ignore fields they do not know, so new optional fields can be added without breaking anyone. Phase IV (Dec 2026) adds, without changing anything above: object_detected, object_lost, object_gesture, face_identified, face_lost, emotion_changed, gaze_point and calibration (all sent by the gesture module's process, which owns the camera), ui_state.track, and load_content.content keys theme, emotion, object, identity, toast, confirm, refresh (docs/context-rules.md §8).",
+  "description": "Every message between Maestro modules. Transport: TCP to the socket server (default 127.0.0.1:65434). Framing: one JSON object per line, UTF-8, terminated by \\n (newline-delimited JSON, not pickle, so the C# / web UI can read it too). The first message a module sends after connecting is 'hello'. Fields: type = message kind; source = which module sent it; ts = Unix time in seconds (float) when the event happened; data = the type-specific payload below. Receivers ignore fields they do not know, so new optional fields can be added without breaking anyone. Phase IV (Dec 2026) adds, without changing anything above: object_detected, object_lost, object_gesture, face_identified, face_lost, emotion_changed, gaze_point, calibration and enrollment (all sent by the gesture module's process, which owns the camera), ui_state.track, and load_content.content keys theme, emotion, object, identity, toast, confirm, refresh (docs/context-rules.md §8).",
   "type": "object",
   "required": [
     "type",
@@ -29,7 +29,8 @@
         "face_lost",
         "emotion_changed",
         "gaze_point",
-        "calibration"
+        "calibration",
+        "enrollment"
       ]
     },
     "source": {
@@ -357,6 +358,22 @@
         "properties": {
           "data": {
             "$ref": "#/$defs/calibration"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "enrollment"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/enrollment"
           }
         }
       }
@@ -947,6 +964,48 @@
           "type": "boolean"
         }
       }
+    },
+    "enrollment": {
+      "description": "Phase IV. Face enrollment between the UI's Set up screen and the gesture process (vision/face/identify.py). The UI sends status, start {user_id}, cancel or remove {user_id}. The gesture process answers status {enrolled}, progress {user_id, taken, count} for each photo, and result {ok, user_id, enrolled, reason}. Face data stays on the computer running the camera.",
+      "type": "object",
+      "required": [
+        "phase"
+      ],
+      "properties": {
+        "phase": {
+          "enum": [
+            "status",
+            "start",
+            "cancel",
+            "remove",
+            "progress",
+            "result"
+          ]
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "taken": {
+          "type": "integer"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why a result is not ok: no_face = nobody in front of the camera for 10 s.",
+          "type": "string"
+        },
+        "enrolled": {
+          "description": "User ids that have an enrolled face.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "examples": [
@@ -1121,6 +1180,29 @@
         "x": 702,
         "y": 318,
         "conf": 1.0
+      }
+    },
+    {
+      "type": "enrollment",
+      "source": "ui",
+      "ts": 1797310040.0,
+      "data": {
+        "phase": "start",
+        "user_id": "U1"
+      }
+    },
+    {
+      "type": "enrollment",
+      "source": "gesture",
+      "ts": 1797310043.6,
+      "data": {
+        "phase": "result",
+        "ok": true,
+        "user_id": "U1",
+        "enrolled": [
+          "U1",
+          "U2"
+        ]
       }
     }
   ]

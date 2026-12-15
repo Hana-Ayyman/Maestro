@@ -17,7 +17,10 @@ import { Library } from '../screens/Library'
 import { NowPlaying } from '../screens/NowPlaying'
 import { PlaylistView } from '../screens/PlaylistView'
 import { Search } from '../screens/Search'
+import { Setup } from '../screens/Setup'
 import { Users } from '../screens/Users'
+import type { Hint } from '../config/gestures'
+import { SETUP_ROUTE } from '../config/screens'
 import { useSession } from '../store/session'
 import { HintStrip } from './HintStrip'
 import { PlayerBar } from './PlayerBar'
@@ -33,6 +36,10 @@ import { TrackingCard } from './TrackingCard'
 const SIDEBAR_ITEM: Partial<Record<Screen, 'home' | 'search' | 'library' | 'help'>> = {
   home: 'home', search: 'search', library: 'library', playlist: 'library', add_to_playlist: 'library', help: 'help',
 }
+
+const SETUP_HINTS: Hint[] = [
+  { intents: ['up', 'down', 'left', 'right'], label: 'Move highlight' }, { intents: ['yes'], label: 'Choose' }, { intents: ['back'], label: 'Back' },
+]
 
 export function AppShell() {
   const location = useLocation()
@@ -54,13 +61,14 @@ export function AppShell() {
       <Route path="/playlist/:id" element={<PlaylistView />} />
       <Route path="/add-to-playlist/:songId" element={behindOverlay} />
       <Route path="/help" element={behindOverlay} />
+      <Route path={SETUP_ROUTE} element={<Setup />} />
       <Route path="*" element={<Navigate to="/users" replace />} />
     </Routes>
   )
 
   return (
     <div className="screen on" id={STAGE_ROOT_ID} style={style} data-light={light} data-theme={`${theme.base} ${theme.accent} ${theme.tint ?? 'none'}`}>
-      {!fullBleed && <Sidebar active={screen ? SIDEBAR_ITEM[screen] ?? null : null} />}
+      {!fullBleed && <Sidebar active={location.pathname === SETUP_ROUTE ? 'setup' : screen ? SIDEBAR_ITEM[screen] ?? null : null} />}
       {fullBleed ? screens : <div className="main">{screens}</div>}
       <Routes>
         <Route path="/add-to-playlist/:songId" element={<AddToPlaylist />} />
@@ -68,7 +76,7 @@ export function AppShell() {
         <Route path="*" element={null} />
       </Routes>
       <TrackingCard />
-      {!fullBleed && <HintStrip screen={screen} />}
+      {!fullBleed && <HintStrip screen={screen} hints={location.pathname === SETUP_ROUTE ? SETUP_HINTS : undefined} />}
       {!fullBleed && <PlayerBar />}
       <ThemeLayer theme={theme} />
       <GazeDot />

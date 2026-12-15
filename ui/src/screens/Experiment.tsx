@@ -37,7 +37,7 @@ export function Experiment() {
   return (
     <div className="overflow-y-auto bg-bg text-text p-10" style={{ height: '100vh' }}>
       <h1 className="text-[30px] font-extrabold">🧪 Maestro experiment</h1>
-      <p className="text-muted mt-1 max-w-[860px]">3 input methods × {TASKS.length} tasks per participant, order from a Latin square. Protocol: docs/experiment/protocol.md. Calibrate gaze first on <Link className="text-accent2 font-bold" to="/calibrate">/calibrate</Link>.</p>
+      <p className="text-muted mt-1 max-w-[860px]">3 input methods × {TASKS.length} tasks per participant, order from a Latin square. Protocol: docs/experiment/protocol.md. Calibrate gaze first on <Link className="text-accent2 font-bold" to="/calibrate">/calibrate</Link>. <Link className="text-accent2 font-bold" to="/home">Back to the app →</Link></p>
       <div className="mt-6 flex items-center gap-3">
         <label className="font-bold">Participant number</label>
         <input type="number" min={1} max={99} value={n} onChange={e => setN(Number(e.target.value))}

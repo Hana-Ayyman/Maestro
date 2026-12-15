@@ -170,16 +170,18 @@ cd ui && npm run dev                                       # web app, http://loc
 
 ### 7. One-time setup per person (on the demo laptop)
 
-```
-.venv/bin/python -m vision.face.enroll --user U2 --camera 0   # 5 photos; U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed
-```
+No commands: with Maestro running, open **Set up** in the app's sidebar.
 
-Then open **http://localhost:5173/calibrate** for gaze calibration (9 dots, about 15 s). It needs the gesture module running.
+- **Your face:** choose your profile and look at the camera. Maestro takes 5 photos and signs you in by face from then on. "Remove face" deletes them. (Until someone is enrolled the camera treats them as a guest, and a guest has no music.)
+- **Calibrate gaze:** 9 dots, about 15 s.
+
+Both need the gesture module running. `python -m vision.face.enroll --user U2 --from-dir photos/` still works for enrolling from photos.
 
 ### 8. Useful pages
 
 | Page | What |
 |---|---|
+| `/setup` (sidebar → Set up) | Add or remove your face, and links to the three pages below |
 | `/gallery` | Every screen and state, including the context themes (#23–#25) |
 | `/calibrate` | Gaze calibration |
 | `/heatmap` | Gaze heatmaps per screen, user and experiment condition |
@@ -193,7 +195,8 @@ Then open **http://localhost:5173/calibrate** for gaze calibration (9 dots, abou
 | `AttributeError: module 'cv2' has no attribute 'FaceDetectorYN'` | `opencv-python` got installed next to the contrib build: see "Rules for agents" above |
 | `vision: objects OFF (yolo11n.pt missing)` in the gesture window | Run step 3 |
 | Tracking card says "changes not saved" | The backend isn't running: `.venv/bin/python -m backend.app` |
-| Tracking card says "Calibrate gaze" | Open `/calibrate` with the gesture module running |
+| Tracking card says "Calibrate gaze" | Sidebar → Set up → Calibrate gaze, with the gesture module running |
+| Signed in as Guest with no music | Your face is not enrolled: sidebar → Set up → choose your profile |
 | Gesture module exits immediately | The webcam is busy or missing: close other camera apps, or use `--video` |
 | `No matching distribution found for mediapipe==0.10.21` | Python is 3.13 or newer: create `.venv` with 3.12 |
 | Port already in use (65434, 8000, 8765, 8766, 5173) | A copy is already running: stop it (Windows: `stop-maestro.bat`) |

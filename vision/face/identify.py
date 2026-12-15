@@ -8,13 +8,24 @@ the Levi-Hassner models estimate gender and age band for the guest theme (contex
 Sends face_identified {user_id, score, gender, age_band, estimated} once the identity has
 been stable for 1 s, again when it changes, and face_lost {user_id} after 3 s without a face.
 Writes shared["faces"] (largest first, with a crop for the emotion stage).
+
+Enrollment from the web app (its Set up screen), over the socket like gaze calibration:
+`enrollment` {phase: "start", user_id} takes ENROLL_COUNT embeddings of the face in front of
+the camera, one every ENROLL_GAP_S, answering {phase: "progress", taken, count} and then
+{phase: "result", ok, enrolled}. Also: "cancel", "remove" {user_id}, and "status", answered
+with {phase: "status", enrolled: [user ids]}.
 """
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
 SFACE_THRESHOLD = 0.363
+ENROLL_COUNT = 5
+ENROLL_GAP_S = 0.6            # between photos, so the head moves a little
+ENROLL_TIMEOUT_S = 10.0       # this long without a face ends the enrollment
+USER_ID = re.compile(r"U\d+")
 AGE_BUCKETS = ["(0-2)", "(4-6)", "(8-12)", "(15-20)", "(25-32)", "(38-43)", "(48-53)", "(60-100)"]
 ENROLLED_DIR = Path(__file__).resolve().parent / "enrolled"
 
@@ -61,23 +72,78 @@ class FaceStage:
     name = "face"
 
     def __init__(self, detector, embedder, demographics, enrolled, threshold=SFACE_THRESHOLD,
-                 stable_s=1.0, lost_s=3.0, every=2):
+                 stable_s=1.0, lost_s=3.0, every=2, enrolled_dir=None):
         self.detector, self.embedder, self.demographics = detector, embedder, demographics
         self.enrolled, self.threshold = enrolled, threshold
         self.stable_s, self.lost_s, self.every = stable_s, lost_s, every
+        self.enrolled_dir = enrolled_dir    # where enrollments from the web app are saved; None = memory only
         self._frame = 0
         self._faces = []
         self._candidate, self._since = None, None
         self._announced = None
         self._last_seen = None
+        self._enroll = None                 # {"user_id", "vectors", "last"} while enrolling
+
+    # -- enrollment from the web app (runs on the socket thread) ----------------------
+    def on_message(self, msg):
+        if msg.get("type") != "enrollment":
+            return []
+        data = msg.get("data") or {}
+        phase, uid = data.get("phase"), data.get("user_id")
+        if phase == "status":
+            return [self._status()]
+        if phase == "cancel":
+            self._enroll = None
+            return []
+        if phase not in ("start", "remove") or not isinstance(uid, str) or not USER_ID.fullmatch(uid):
+            return []
+        if phase == "start":
+            self._enroll = {"user_id": uid, "vectors": [], "last": None}
+            return [("enrollment", {"phase": "progress", "user_id": uid, "taken": 0, "count": ENROLL_COUNT})]
+        self.enrolled.pop(uid, None)
+        if self.enrolled_dir:
+            (Path(self.enrolled_dir) / f"{uid}.npy").unlink(missing_ok=True)
+        self._announced = self._candidate = self._since = None      # identify again without them
+        return [self._status()]
+
+    def _status(self):
+        return ("enrollment", {"phase": "status", "enrolled": sorted(self.enrolled)})
+
+    def _enroll_step(self, embedding, now):
+        e = self._enroll
+        if e is None:
+            return []
+        if e["last"] is None:
+            e["last"] = now
+        uid = e["user_id"]
+        if embedding is None or now - e["last"] < ENROLL_GAP_S:
+            if now - e["last"] < ENROLL_TIMEOUT_S:
+                return []
+            self._enroll = None
+            return [("enrollment", {"phase": "result", "ok": False, "user_id": uid, "reason": "no_face",
+                                    "enrolled": sorted(self.enrolled)})]
+        e["vectors"].append(embedding)
+        e["last"] = now
+        out = [("enrollment", {"phase": "progress", "user_id": uid, "taken": len(e["vectors"]), "count": ENROLL_COUNT})]
+        if len(e["vectors"]) < ENROLL_COUNT:
+            return out
+        self._enroll = None
+        self.enrolled[uid] = e["vectors"]
+        if self.enrolled_dir:
+            Path(self.enrolled_dir).mkdir(parents=True, exist_ok=True)
+            np.save(Path(self.enrolled_dir) / f"{uid}.npy", np.array(e["vectors"]))
+        self._announced = self._candidate = self._since = None      # identify again, now as this user
+        return out + [("enrollment", {"phase": "result", "ok": True, "user_id": uid, "enrolled": sorted(self.enrolled)})]
 
     def process(self, frame, now, shared):
         out = []
         if self._frame % self.every == 0:
             faces = sorted(self.detector(frame), key=lambda f: f.area, reverse=True)
+            embedding = None
             if faces:
                 top = faces[0]
-                top.user_id, top.score = match(self.embedder(frame, top), self.enrolled, self.threshold)
+                embedding = self.embedder(frame, top)
+                top.user_id, top.score = match(embedding, self.enrolled, self.threshold)
                 self._last_seen = now
                 if top.user_id != self._candidate:
                     self._candidate, self._since = top.user_id, now
@@ -87,6 +153,7 @@ class FaceStage:
                     gender, band = (None, None) if known else self.demographics(frame, top)
                     out.append(("face_identified", {"user_id": top.user_id, "score": round(top.score, 3),
                                                     "gender": gender, "age_band": band, "estimated": not known}))
+            out += self._enroll_step(embedding, now)
             self._faces = faces
         self._frame += 1
         if self._announced and self._last_seen is not None and now - self._last_seen >= self.lost_s:
@@ -165,4 +232,4 @@ def build(models_dir, enrolled_dir=ENROLLED_DIR):
     d = Path(models_dir)
     return FaceStage(YuNetDetector(d / "face_detection_yunet_2023mar.onnx"),
                      SFaceEmbedder(d / "face_recognition_sface_2021dec.onnx"),
-                     AgeGender(d), load_enrolled(enrolled_dir))
+                     AgeGender(d), load_enrolled(enrolled_dir), enrolled_dir=enrolled_dir)

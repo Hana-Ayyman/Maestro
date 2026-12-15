@@ -51,6 +51,15 @@ class Phase4RoutingTest(ServerTest):
         await cam.send("calibration", {"phase": "result", "error_px": 38.5})
         self.assertEqual((await ui.recv())["data"]["error_px"], 38.5)
 
+    async def test_enrollment_both_ways(self):
+        await self.start()
+        cam, ui, ctx = [await self.add(n) for n in ("gesture", "ui", "context")]
+        await ui.send("enrollment", {"phase": "start", "user_id": "U1"})
+        self.assertEqual((await cam.recv())["data"], {"phase": "start", "user_id": "U1"})
+        await cam.send("enrollment", {"phase": "result", "ok": True, "user_id": "U1", "enrolled": ["U1"]})
+        self.assertEqual((await ui.recv())["data"]["enrolled"], ["U1"])
+        self.assertTrue(await ctx.silent())
+
     async def test_ui_state_also_reaches_camera_for_ar(self):
         await self.start()
         ui, ctx, cam = [await self.add(n) for n in ("ui", "context", "gesture")]

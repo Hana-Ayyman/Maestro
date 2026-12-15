@@ -111,7 +111,9 @@ export function Home() {
           {data.recentlyPlayed.slice(0, 6).map((s, i) => <RecentCard key={s.id} song={s} list={data.recentlyPlayed} index={i} />)}
         </div>
       ) : (
-        <EmptyState icon="🎧" title="Nothing played yet" hint={`Move to a playlist above and show ${g('yes')} to start listening.`} />
+        <EmptyState icon="🎧" title="Nothing played yet" hint={userId === 'guest'
+          ? `Guests start with no music. Have a profile? Open Set up in the sidebar and add your face to sign in as yourself.`
+          : `Move to a playlist above and show ${g('yes')} to start listening.`} />
       )}
 
       {!!data?.playlists.length && (

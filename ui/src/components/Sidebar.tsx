@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { SCREENS } from '../config/screens'
+import { SCREENS, SETUP_ROUTE } from '../config/screens'
 import { openOverlay } from '../input/controller'
 import * as api from '../services/api'
 import { useDataVersion } from '../store/dataVersion'
@@ -15,14 +15,14 @@ import { Art, E } from './Art'
 import { useFocusable } from './useFocusable'
 import { useUser } from './useUser'
 
-type NavKey = 'home' | 'search' | 'library' | 'help'
-const NAV: [NavKey, string, string][] = [['home', 'Home', '🏠'], ['search', 'Search', '🔍'], ['library', 'Library', '📚'], ['help', 'Help', '🤟']]
+type NavKey = 'home' | 'search' | 'library' | 'help' | 'setup'
+const NAV: [NavKey, string, string][] = [['home', 'Home', '🏠'], ['search', 'Search', '🔍'], ['library', 'Library', '📚'], ['help', 'Help', '🤟'], ['setup', 'Set up', '⚙️']]
 
 function NavItem({ k, label, icon, active }: { k: NavKey; label: string; icon: string; active: boolean }) {
   const navigate = useNavigate()
   const { ref, focused, props } = useFocusable<HTMLAnchorElement>(`side-${k}`, {
     // Help is an overlay over the current screen (Figure 9); the rest are screens.
-    onSelect: () => (k === 'help' ? openOverlay(navigate, SCREENS.help.route) : navigate(SCREENS[k].route)),
+    onSelect: () => (k === 'help' ? openOverlay(navigate, SCREENS.help.route) : navigate(k === 'setup' ? SETUP_ROUTE : SCREENS[k].route)),
   })
   return <a ref={ref} {...props} className={`${active ? 'act' : ''} ${focused ? 'target' : ''}`}><E>{icon}</E> {label}</a>
 }

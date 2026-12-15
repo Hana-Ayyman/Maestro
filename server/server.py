@@ -48,6 +48,7 @@ ROUTES = {
     "emotion_changed": ({"gesture"}, ["context", "ui"]),
     "gaze_point": ({"gesture"}, ["ui"]),             # ~15 Hz, feedback only (heatmap, gaze highlight)
     "calibration": ({"ui", "gesture"}, ["gesture", "ui"]),
+    "enrollment": ({"ui", "gesture"}, ["gesture", "ui"]),   # face enrollment from the web app's Set up screen
 }
 
 # Phase IV: the latest of these is replayed to a module that connects late.
@@ -72,6 +73,7 @@ REQUIRED = {
     "emotion_changed": ["emotion"],
     "gaze_point": ["x", "y"],
     "calibration": ["phase"],
+    "enrollment": ["phase"],
 }
 
 def validate(msg):
