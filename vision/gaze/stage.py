@@ -1,8 +1,8 @@
 """Gaze tracking (Phase IV rubric item *Gaze Tracking Heatmap & Adaptive interface*).
 
 MediaPipe Face Mesh (refine_landmarks=True adds the 10 iris points) gives where each iris
-sits between the eye corners and lids; with the head's turn and tilt and the face position
-these are the gaze features. After the 9-point calibration (the web app's /calibrate page
+sits between the eye corners and lids: the gaze features (the head's turn, tilt and position
+are measured too, but the calibration does not fit them, see calibration.py). After the 9-point calibration (the web app's /calibrate page
 drives it with `calibration` messages) every frame's features are mapped to stage pixels,
 smoothed with a One Euro filter and sent as gaze_point {x, y, conf} at 15 Hz. The web app
 draws the heatmap and adapts (rule R14): the item you look at grows, a 0.8 s dwell moves the

@@ -45,6 +45,39 @@ def test_fit_recovers_synthetic_mapping():
     assert max(errs) < 60
 
 
+def camera_features(target, rng, head_shift=(0, 0, 0, 0)):
+    """The 8 features of stage.eye_features for someone looking at `target`: 4 eye ratios that follow
+    the gaze, then yaw, pitch and face position, which barely vary while the head is held still
+    (spreads as measured in a real calibration)."""
+    u, v = (target[0] - 720) / 1440, (target[1] - 450) / 900
+    f = np.array([0.43 + 0.12 * u, 0.39 + 0.08 * v, 0.54 + 0.12 * u, 0.385 + 0.08 * v, 0.051, 0.014, 0.5165, 0.70])
+    f[4:] += head_shift
+    return f + rng.normal(0, [0.004, 0.004, 0.004, 0.006, 0.005, 0.002, 0.0013, 0.002])
+
+
+def test_small_head_movement_does_not_throw_the_gaze_off_screen():
+    """Regression: calibrating with a still head and then moving it by 2-5 % of the camera frame sent
+    every gaze point thousands of pixels off the stage (so the heatmap piled up in the corners)."""
+    held_out = [(x, y) for x in (200, 720, 1250) for y in (150, 450, 750)]
+    for seed in range(5):
+        rng = np.random.default_rng(seed)
+        cal = GazeCalibration()
+        for p in CALIBRATION_POINTS:
+            for _ in range(18):
+                cal.add(camera_features(p, rng), p)
+        assert cal.fit() < 80
+        for shift in [(0, 0, 0, 0), (0, 0, 0.02, 0), (0, 0, 0.05, 0), (0, 0, 0, 0.03), (0.03, 0, 0, 0)]:
+            errs = [np.hypot(*(np.array(cal.predict(camera_features(p, rng, shift))) - p)) for p in held_out]
+            assert max(errs) < 250, (seed, shift, max(errs))
+
+
+def test_old_calibration_files_are_not_loaded(tmp_path):
+    """Files saved by the model that used the head features must be redone, not reused."""
+    import json
+    (tmp_path / "U1.json").write_text(json.dumps({"alpha": 0.001, "mean": [0] * 8, "std": [1] * 8, "coef": [[0, 0]] * 45}))
+    assert GazeCalibration.load(tmp_path / "U1.json") is None
+
+
 def test_save_and_load(tmp_path):
     rng = np.random.default_rng(1)
     cal = GazeCalibration()
