@@ -65,10 +65,137 @@ The gesture, Bluetooth and UI folders have their own README with details.
 
 ## Quick start
 
-After cloning, on Windows, double-click **`setup.bat`** once. It installs Python 3.12 and Node.js if they are missing (with winget, built into Windows), creates the Python environment, installs every package, and puts **Maestro** and **Stop Maestro** shortcuts on the desktop. Maestro needs Python 3.10–3.12 and Node 18+. By hand: `python -m venv .venv`, activate it, `pip install -r requirements.txt`, then `npm install` in `ui/`. The web app also runs on its own, with a Dev Simulator panel that sends fake module messages:
+After cloning, on Windows, double-click **`setup.bat`** once. It installs Python 3.12 and Node.js if they are missing (with winget, built into Windows), creates the Python environment, installs every package, and puts **Maestro** and **Stop Maestro** shortcuts on the desktop. Maestro needs Python 3.10–3.12 and Node 18+. By hand (any OS), see **[Setting up and running Maestro with an AI coding agent](#setting-up-and-running-maestro-with-an-ai-coding-agent)** below: the exact commands, in order. The web app also runs on its own, with a Dev Simulator panel that sends fake module messages:
 
 ```
 cd ui && npm install && npm run dev        # http://localhost:5173
 ```
 
 To run every module together on Windows, double-click **`start-maestro.bat`**: it opens each module in a minimised window, then the app in its own Chrome window. **`stop-maestro.bat`** closes it all. The manual steps are in [**How to run** in `TASKS.md`](TASKS.md#how-to-run).
+
+## Setting up and running Maestro with an AI coding agent
+
+**For teammates' AI agents** (Claude Code, Codex, Cursor and others) setting Maestro up on a teammate's own computer. Follow the steps in order and run the check at the end of each one before you go on. Commands are written for the repo root. Where Windows and macOS / Linux differ, both are given: use `.venv\Scripts\python` on Windows and `.venv/bin/python` on macOS / Linux.
+
+### Read first
+
+| File | Why |
+|---|---|
+| [`RUBRIC-PHASE4.md`](RUBRIC-PHASE4.md) | The 11 Phase IV items: where each is built, its tests, how it is shown at the demo |
+| [`TASKS.md`](TASKS.md) | What is left for people to do, and who does it |
+| [`docs/superpowers/progress.md`](docs/superpowers/progress.md) | Build log and every decision taken (the "Rulings"). Read it before changing anything. |
+| [`docs/context-rules.md`](docs/context-rules.md), [`docs/message-format.json`](docs/message-format.json) | The agreed rules and socket messages between modules |
+
+### Rules for agents
+
+- **Python 3.10–3.12 only.** `mediapipe==0.10.21` has no wheel for 3.13+, and `bleak` needs 3.10+.
+- **Never `pip install ultralytics` normally.** It pulls in `opencv-python`, which breaks the pinned `opencv-contrib-python` (`cv2` loses `FaceDetectorYN` / `FaceRecognizerSF`). Always use `--no-deps -r requirements-nodeps.txt`. If it already happened: `pip uninstall -y opencv-python opencv-python-headless` then `pip install --force-reinstall --no-deps opencv-contrib-python==4.11.0.86`.
+- **Message format and gesture names are team agreements.** Changes must be additive (new types or fields only). Don't rename or remove anything in `docs/message-format.json`, `docs/gestures.md` or `docs/context-rules.md`.
+- **Never commit** `.venv/`, `ui/node_modules/`, `vision/models/`, `data/`, face embeddings (`vision/face/enrolled/*.npy`) or recordings; `.gitignore` already excludes them. Faces are personal data and stay on the machine.
+- **Never put fake data in a report.** `analysis/make_fake_data.py` output starts with `# FAKE` and is only for testing the script.
+- **Only one program can use the webcam:** the gesture module. All camera features run inside it (`vision/pipeline.py`). Don't start a second camera program.
+- **Work on a branch and open a PR into `main`.** Commit and push after each finished piece, so others can pick up the work.
+
+### 1. Prerequisites
+
+Python 3.10–3.12 and Node.js 18+ on PATH, and git. About 2.5 GB of free disk space (the Python environment is about 1.7 GB, the models about 170 MB). If the system drive is nearly full, set `PIP_CACHE_DIR` to another drive first.
+
+```
+python --version        # 3.10, 3.11 or 3.12
+node --version          # v18 or newer
+```
+
+On Windows you can instead run **`setup.bat`** once: it does steps 2–4 and adds desktop shortcuts. Then skip to step 5.
+
+### 2. Python environment
+
+```
+python -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install --no-deps -r requirements-nodeps.txt
+```
+
+The order matters: CPU PyTorch first (a few hundred MB; the CUDA build is about 2.5 GB and isn't needed), then the rest, then Ultralytics without its dependencies.
+**Check:** `.venv/bin/python -c "import mediapipe, cv2, ultralytics, fastapi, pingouin, bleak, websockets; print(cv2.__version__)"` prints `4.11.0`.
+
+### 3. Camera models (about 170 MB)
+
+```
+.venv/bin/python scripts/get_models.py
+```
+
+This downloads YOLO11n, YuNet, SFace, FER+, the age and gender models, and a test photo into `vision/models/`. It is safe to run again: it skips files it already has. **Check:** it ends without `FAILED` lines.
+
+### 4. Web app
+
+```
+cd ui && npm ci && cd ..
+```
+
+**Check:** `cd ui && npm run build` ends with `built in`.
+
+### 5. Run the offline tests (no camera, phones or network needed)
+
+```
+.venv/bin/python -m pytest -q
+```
+
+**Check:** about 228 passed and none failed. It covers the server, backend, context module, gestures, every camera stage, the analysis and Bluetooth. Tests that need the models skip themselves if step 3 was not run.
+
+### 6. Run Maestro
+
+**Windows:** `start-maestro.bat` (and `stop-maestro.bat`). **Any OS, by hand:** one terminal per line, all from the repo root. Start order doesn't matter, because every module reconnects every 2 s.
+
+```
+.venv/bin/python server/server.py -v                       # socket server, TCP 127.0.0.1:65434
+.venv/bin/python -m backend.app                            # backend, http://127.0.0.1:8000
+.venv/bin/python context/context_module.py                 # context rules, themes, CRUD
+.venv/bin/python ui/bridge/ui_bridge.py                    # browser <-> server, ws://127.0.0.1:8765
+.venv/bin/python gesture/gesture_module.py                 # webcam: gestures + YOLO, face, emotion, gaze, AR
+.venv/bin/python bluetooth/bluetooth_module.py             # phones (add --scanner mock without Bluetooth)
+cd ui && npm run dev                                       # web app, http://localhost:5173
+```
+
+| Situation | Use |
+|---|---|
+| No webcam | `gesture/gesture_module.py --video <file.mp4>` reads a video at its real speed |
+| Slow computer | Turn camera stages off: `--no-gaze --no-face --no-emotion --no-objects --no-ar` |
+| No Bluetooth adapter | `bluetooth/bluetooth_module.py --scanner mock`, or sign in by face or by choosing a profile |
+| Only the interface | `cd ui && npm run dev`. The **Dev Simulator** panel (right side) sends every module's messages; add `?bridge=off&backend=off` to the URL to use no Python at all |
+| See the camera window | `gesture/gesture_module.py --window` |
+
+**Check, all running:** the web app's tracking card (top right) says **"Server live · context live"** once a profile is chosen. The server window logs `hello` from `gesture`, `bluetooth`, `context` and `ui`.
+
+### 7. One-time setup per person (on the demo laptop)
+
+```
+.venv/bin/python -m vision.face.enroll --user U2 --camera 0   # 5 photos; U1 Adel, U2 Hana, U3 Mazen, U4 Marwan, U5 Ahmed
+```
+
+Then open **http://localhost:5173/calibrate** for gaze calibration (9 dots, about 15 s). It needs the gesture module running.
+
+### 8. Useful pages
+
+| Page | What |
+|---|---|
+| `/gallery` | Every screen and state, including the context themes (#23–#25) |
+| `/calibrate` | Gaze calibration |
+| `/heatmap` | Gaze heatmaps per screen, user and experiment condition |
+| `/experiment` | Run an experiment session (protocol: [`docs/experiment/protocol.md`](docs/experiment/protocol.md)) |
+| http://127.0.0.1:8000/docs | Backend API |
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `AttributeError: module 'cv2' has no attribute 'FaceDetectorYN'` | `opencv-python` got installed next to the contrib build: see "Rules for agents" above |
+| `vision: objects OFF (yolo11n.pt missing)` in the gesture window | Run step 3 |
+| Tracking card says "changes not saved" | The backend isn't running: `.venv/bin/python -m backend.app` |
+| Tracking card says "Calibrate gaze" | Open `/calibrate` with the gesture module running |
+| Gesture module exits immediately | The webcam is busy or missing: close other camera apps, or use `--video` |
+| `No matching distribution found for mediapipe==0.10.21` | Python is 3.13 or newer: create `.venv` with 3.12 |
+| Port already in use (65434, 8000, 8765, 8766, 5173) | A copy is already running: stop it (Windows: `stop-maestro.bat`) |
+| Reset the music data between experiment participants | `.venv/bin/python -m backend.seed --reset` (keeps experiment data) |
+
