@@ -6,6 +6,7 @@
  * Guest saves nothing (Phase 1): writes for 'guest' resolve without changing data.
  */
 import { db } from '../mocks/db'
+import { remote } from './http'
 import { slug } from '../mocks/playlists'
 import { SONGS } from '../mocks/songs'
 import { GUEST, USERS } from '../mocks/users'
@@ -26,18 +27,21 @@ const favoritesOf = (userId: UserId) => owned(userId).find(p => p.kind === 'favo
 
 /** GET /users — the profiles on "Who's listening?", without Guest. */
 export async function getUsers(): Promise<User[]> {
+  const r = await remote<User[]>('GET', '/users'); if (r !== undefined) return r
   await wait()
   return clone(USERS)
 }
 
 /** GET /users/:id — also resolves 'guest'. */
 export async function getUser(userId: UserId): Promise<User | null> {
+  const r = await remote<User | null>('GET', `/users/${userId}`); if (r !== undefined) return r
   await wait()
   return clone(userId === 'guest' ? GUEST : USERS.find(u => u.id === userId) ?? null)
 }
 
 /** GET /songs/:id */
 export async function getSong(songId: string): Promise<Song | null> {
+  const r = await remote<Song | null>('GET', `/songs/${songId}`); if (r !== undefined) return r
   await wait()
   return clone(SONGS.find(s => s.id === songId) ?? null)
 }
@@ -49,6 +53,7 @@ export async function getSong(songId: string): Promise<Song | null> {
  * last tile when it is not already one of them.
  */
 export async function getHome(userId: UserId, suggested: string | null): Promise<HomeData> {
+  const r = await remote<HomeData>('GET', `/users/${userId}/home${suggested ? `?suggested=${encodeURIComponent(suggested)}` : ''}`); if (r !== undefined) return r
   await wait()
   const mine = owned(userId)
   const order = ['Favorites', 'Chill', 'Workout', 'Study Focus', 'Road Trip', 'Daily Mix 1']
@@ -62,12 +67,14 @@ export async function getHome(userId: UserId, suggested: string | null): Promise
 
 /** GET /users/:id/playlists — Favorites first, then the user's playlists in library order. */
 export async function getPlaylists(userId: UserId): Promise<Playlist[]> {
+  const r = await remote<Playlist[]>('GET', `/users/${userId}/playlists`); if (r !== undefined) return r
   await wait()
   return clone(owned(userId))
 }
 
 /** GET /users/:id/playlists/:playlistId — the playlist and its songs, in order. */
 export async function getPlaylist(userId: UserId, playlistId: string): Promise<{ playlist: Playlist; songs: Song[] } | null> {
+  const r = await remote<{ playlist: Playlist; songs: Song[] } | null>('GET', `/users/${userId}/playlists/${playlistId}`); if (r !== undefined) return r
   await wait()
   const playlist = owned(userId).find(p => p.id === playlistId)
   return playlist ? clone({ playlist, songs: songsOf(playlist.songIds) }) : null
@@ -75,18 +82,21 @@ export async function getPlaylist(userId: UserId, playlistId: string): Promise<{
 
 /** GET /users/:id/playlists?name=:name — used when the context module names a playlist ("Chill"). */
 export async function findPlaylistByName(userId: UserId, name: string): Promise<Playlist | null> {
+  const r = await remote<Playlist[]>('GET', `/users/${userId}/playlists?name=${encodeURIComponent(name)}`); if (r !== undefined) return r[0] ?? null
   await wait()
   return clone(owned(userId).find(p => p.name.toLowerCase() === name.toLowerCase() || p.id === name) ?? null)
 }
 
 /** GET /users/:id/favorites — the ids, for hearts on rows and the player. */
 export async function getFavoriteIds(userId: UserId): Promise<string[]> {
+  const r = await remote<string[]>('GET', `/users/${userId}/favorites`); if (r !== undefined) return r
   await wait()
   return [...(favoritesOf(userId)?.songIds ?? [])]
 }
 
 /** PUT /users/:id/favorites/:songId (liked) · DELETE /users/:id/favorites/:songId (unliked). Returns the new state. */
 export async function setFavorite(userId: UserId, songId: string, liked: boolean): Promise<boolean> {
+  if (userId !== 'guest') { const r = await remote<{ liked: boolean }>('PUT', `/users/${userId}/favorites/${songId}`, { on: liked }); if (r !== undefined) { bumpDataVersion(); return r.liked } }
   await wait()
   const fav = favoritesOf(userId)
   if (!fav || userId === 'guest') return false
@@ -98,6 +108,7 @@ export async function setFavorite(userId: UserId, songId: string, liked: boolean
 
 /** POST /users/:id/playlists {name, art} */
 export async function createPlaylist(userId: UserId, name: string, art: number): Promise<Playlist | null> {
+  if (userId !== 'guest') { const r = await remote<Playlist>('POST', `/users/${userId}/playlists`, { name, art }); if (r !== undefined) { bumpDataVersion(); return r } }
   await wait()
   if (userId === 'guest') return null
   let id = `${userId}-${slug(name) || 'playlist'}`
@@ -110,6 +121,7 @@ export async function createPlaylist(userId: UserId, name: string, art: number):
 
 /** DELETE /users/:id/playlists/:playlistId — returns what was deleted, so it can be restored (undo). */
 export async function deletePlaylist(userId: UserId, playlistId: string): Promise<{ playlist: Playlist; index: number } | null> {
+  if (userId !== 'guest') { const r = await remote<{ playlist: Playlist; index: number }>('DELETE', `/users/${userId}/playlists/${playlistId}`); if (r !== undefined) { bumpDataVersion(); return r } }
   await wait()
   const index = db.playlists.findIndex(p => p.id === playlistId && p.ownerId === userId && p.kind === 'normal')
   if (index < 0 || userId === 'guest') return null
@@ -120,6 +132,7 @@ export async function deletePlaylist(userId: UserId, playlistId: string): Promis
 
 /** POST /users/:id/playlists/:playlistId/restore — undo of deletePlaylist. */
 export async function restorePlaylist(deleted: { playlist: Playlist; index: number }): Promise<void> {
+  const r = await remote('POST', `/users/${deleted.playlist.ownerId}/playlists/${deleted.playlist.id}/restore`, deleted); if (r !== undefined) { bumpDataVersion(); return }
   await wait()
   if (!db.playlists.some(p => p.id === deleted.playlist.id)) db.playlists.splice(deleted.index, 0, clone(deleted.playlist))
   bumpDataVersion()
@@ -127,6 +140,7 @@ export async function restorePlaylist(deleted: { playlist: Playlist; index: numb
 
 /** POST /users/:id/playlists/:playlistId/songs {songId} — returns false if it was already there. */
 export async function addSongToPlaylist(userId: UserId, playlistId: string, songId: string): Promise<boolean> {
+  if (userId !== 'guest') { const r = await remote<{ added: boolean }>('POST', `/users/${userId}/playlists/${playlistId}/songs/${songId}`); if (r !== undefined) { bumpDataVersion(); return r.added } }
   await wait()
   const playlist = owned(userId).find(p => p.id === playlistId)
   if (!playlist || userId === 'guest' || playlist.songIds.includes(songId)) return false
@@ -137,6 +151,7 @@ export async function addSongToPlaylist(userId: UserId, playlistId: string, song
 
 /** DELETE /users/:id/playlists/:playlistId/songs/:songId — also the undo of addSongToPlaylist. */
 export async function removeSongFromPlaylist(userId: UserId, playlistId: string, songId: string): Promise<void> {
+  { const r = await remote('DELETE', `/users/${userId}/playlists/${playlistId}/songs/${songId}`); if (r !== undefined) { bumpDataVersion(); return } }
   await wait()
   const playlist = owned(userId).find(p => p.id === playlistId)
   if (playlist) playlist.songIds = playlist.songIds.filter(id => id !== songId)
@@ -145,12 +160,14 @@ export async function removeSongFromPlaylist(userId: UserId, playlistId: string,
 
 /** GET /users/:id/recent */
 export async function getRecentlyPlayed(userId: UserId): Promise<Song[]> {
+  const r = await remote<Song[]>('GET', `/users/${userId}/recent`); if (r !== undefined) return r
   await wait()
   return clone(songsOf(db.recent[userId] ?? []))
 }
 
 /** GET /songs?q=:query — title or artist contains the query. */
 export async function searchSongs(query: string): Promise<Song[]> {
+  if (query.trim()) { const r = await remote<Song[]>('GET', `/songs?q=${encodeURIComponent(query.trim())}`); if (r !== undefined) return r }
   await wait()
   const q = query.trim().toLowerCase()
   if (!q) return []
@@ -159,6 +176,7 @@ export async function searchSongs(query: string): Promise<Song[]> {
 
 /** GET /songs/suggest?q=:prefix — suggestions after 2 letters (Phase 1 §1.8). */
 export async function suggest(prefix: string): Promise<string[]> {
+  const r = await remote<string[]>('GET', `/songs/suggest?q=${encodeURIComponent(prefix)}`); if (r !== undefined) return r
   await wait()
   const q = prefix.trim().toLowerCase()
   if (q.length < 2) return []
@@ -168,6 +186,7 @@ export async function suggest(prefix: string): Promise<string[]> {
 
 /** GET /users/:id/visited — false the first time a user signs in on this device (help opens). */
 export async function hasVisited(userId: UserId): Promise<boolean> {
+  const r = await remote<{ visited: boolean }>('GET', `/users/${userId}/visited`); if (r !== undefined) return r.visited
   await wait()
   const seen = db.visited.has(userId)
   db.visited.add(userId)
@@ -179,6 +198,7 @@ export async function hasVisited(userId: UserId): Promise<boolean> {
 
 /** POST /users/:id/playback/play {songId, context} — also adds the song to recently played. */
 export async function play(userId: UserId, songId: string, _context: string | null): Promise<void> {
+  if (userId !== 'guest') { const r = await remote('POST', `/users/${userId}/recent/${songId}`); if (r !== undefined) return }
   await wait()
   if (userId === 'guest') return
   db.recent[userId] = [songId, ...(db.recent[userId] ?? []).filter(id => id !== songId)].slice(0, 12)
@@ -208,6 +228,7 @@ export async function setVolume(_userId: UserId, _volume: number): Promise<void>
 
 /** PATCH /users/:id/playlists/:playlistId {name} — rename (Update). Returns the old name, for undo. */
 export async function renamePlaylist(userId: UserId, playlistId: string, name: string): Promise<string | null> {
+  if (userId !== 'guest' && name.trim()) { const before = await remote<{ playlist: Playlist } | null>('GET', `/users/${userId}/playlists/${playlistId}`); if (before !== undefined) { if (!before || before.playlist.kind === 'favorites') return null; await remote('PATCH', `/users/${userId}/playlists/${playlistId}`, { name: name.trim() }); bumpDataVersion(); return before.playlist.name } }
   await wait()
   const playlist = owned(userId).find(p => p.id === playlistId)
   const clean = name.trim()
@@ -220,6 +241,7 @@ export async function renamePlaylist(userId: UserId, playlistId: string, name: s
 
 /** PATCH /users/:id/playlists/:playlistId {songIds} — replace the songs (R8-U refills the time mix). */
 export async function setPlaylistSongs(userId: UserId, playlistId: string, songIds: string[]): Promise<void> {
+  if (userId !== 'guest') { const r = await remote('PATCH', `/users/${userId}/playlists/${playlistId}`, { songIds }); if (r !== undefined) { bumpDataVersion(); return } }
   await wait()
   const playlist = owned(userId).find(p => p.id === playlistId)
   if (playlist && userId !== 'guest') playlist.songIds = [...songIds]
@@ -232,6 +254,7 @@ export async function setPlaylistSongs(userId: UserId, playlistId: string, songI
  * (backend/seed.py uses the same rule).
  */
 export async function songsByMood(mood: string, limit = 8): Promise<string[]> {
+  const r = await remote<Song[]>('GET', `/songs?mood=${mood}&limit=${limit}`); if (r !== undefined) return r.map(s => s.id)
   await wait()
   return SONGS.filter(s => moodOf(s.id) === mood).slice(0, limit).map(s => s.id)
 }
@@ -246,6 +269,7 @@ export function moodOf(songId: string): string {
 
 /** DELETE /users/guest/data — R11b: a guest's session data is deleted when they leave (Delete). */
 export async function wipeGuest(): Promise<void> {
+  { const r = await remote('DELETE', '/users/guest/data'); if (r !== undefined) { bumpDataVersion(); return } }
   await wait()
   db.playlists = db.playlists.filter(p => p.ownerId !== 'guest')
   db.recent.guest = []

@@ -224,3 +224,11 @@ node_modules/
 dist/
 *.tsbuildinfo
 .claude/
+
+# Phase IV runtime data
+data/
+vision/models/
+vision/face/enrolled/*.npy
+vision/gaze/calib/
+server/logs/
+recordings/

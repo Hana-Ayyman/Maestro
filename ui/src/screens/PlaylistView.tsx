@@ -19,6 +19,7 @@ import { openOverlay } from '../input/controller'
 import { useAsync } from '../lib/useAsync'
 import { sound } from '../lib/sound'
 import { ConfirmDialog } from '../overlays/ConfirmDialog'
+import { RenamePlaylist } from '../overlays/RenamePlaylist'
 import * as api from '../services/api'
 import { usePlayer } from '../store/player'
 import { useDataVersion } from '../store/dataVersion'
@@ -77,6 +78,7 @@ export function PlaylistView() {
   const version = useDataVersion(s => s.version)
   const { data, loading } = useAsync(() => api.getPlaylist(userId, id), [userId, id, version])
   const [confirming, setConfirming] = useState(false)
+  const [renaming, setRenaming] = useState(false)
 
   if (loading && !data) {
     return (
@@ -122,6 +124,9 @@ export function PlaylistView() {
             <HeaderButton id="pl-play-all" autoFocus onSelect={() => playAll(false)} style={{ background: 'var(--ok)', color: '#06281b' }}><E>{g('yes')}</E> Play all</HeaderButton>
             <HeaderButton id="pl-shuffle" onSelect={() => playAll(true)}>⤮ Shuffle</HeaderButton>
             {playlist.kind === 'normal' && userId !== 'guest' && (
+              <HeaderButton id="pl-rename" onSelect={() => setRenaming(true)}><E>✏️</E> Rename</HeaderButton>
+            )}
+            {playlist.kind === 'normal' && userId !== 'guest' && (
               <HeaderButton id="pl-delete" onSelect={() => setConfirming(true)}><E>🗑️</E> Delete playlist</HeaderButton>
             )}
           </div>
@@ -138,6 +143,7 @@ export function PlaylistView() {
             hint={playlist.kind === 'favorites' ? `On Now Playing, show ${g('yes')} to add a song here.` : `Open Search, move to a song's ＋ and show ${g('yes')} to add it here.`} />
         </div>
       )}
+      {renaming && <RenamePlaylist playlist={playlist} userId={userId} onClose={() => setRenaming(false)} />}
       {confirming && (
         <ConfirmDialog icon="🗑️" title={`Delete “${playlist.name}”?`} text={`${songs.length} songs. You can undo for 3 seconds after deleting.`}
           confirmLabel="Delete" onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />

@@ -1,0 +1,1061 @@
+{
+ "users": [
+  {
+   "id": "U1",
+   "name": "Adel",
+   "color": "#7C5CFF",
+   "card": 1,
+   "bleName": "MAESTRO-U1"
+  },
+  {
+   "id": "U2",
+   "name": "Hana",
+   "color": "#FF6FB5",
+   "card": 2,
+   "bleName": "MAESTRO-U2"
+  },
+  {
+   "id": "U3",
+   "name": "Mazen",
+   "color": "#00C2A8",
+   "card": 3,
+   "bleName": "MAESTRO-U3"
+  },
+  {
+   "id": "U4",
+   "name": "Marwan",
+   "color": "#FFB547",
+   "card": 4,
+   "bleName": "MAESTRO-U4"
+  },
+  {
+   "id": "U5",
+   "name": "Ahmed",
+   "color": "#5AC8FA",
+   "card": 5,
+   "bleName": "MAESTRO-U5"
+  }
+ ],
+ "guest": {
+  "id": "guest",
+  "name": "Guest",
+  "color": "#3A3D4C",
+  "card": null,
+  "bleName": null
+ },
+ "songs": [
+  {
+   "id": "s1",
+   "title": "Neon Tides",
+   "artist": "Lumen Park",
+   "album": "Afterglow",
+   "durationSec": 221,
+   "art": 0
+  },
+  {
+   "id": "s2",
+   "title": "Paper Satellites",
+   "artist": "The Quiet Hours",
+   "album": "Orbit Notes",
+   "durationSec": 245,
+   "art": 1
+  },
+  {
+   "id": "s3",
+   "title": "Midnight Orchard",
+   "artist": "Sora Vale",
+   "album": "Orchard Sessions",
+   "durationSec": 198,
+   "art": 2
+  },
+  {
+   "id": "s4",
+   "title": "Glasshouse",
+   "artist": "Kito & Rae",
+   "album": "Glass",
+   "durationSec": 177,
+   "art": 3
+  },
+  {
+   "id": "s5",
+   "title": "Slow Burn Avenue",
+   "artist": "Northwind",
+   "album": "Avenue",
+   "durationSec": 232,
+   "art": 4
+  },
+  {
+   "id": "s6",
+   "title": "Amber Static",
+   "artist": "Delta June",
+   "album": "Static Bloom",
+   "durationSec": 260,
+   "art": 5
+  },
+  {
+   "id": "s7",
+   "title": "Low Tide Letters",
+   "artist": "Marlow",
+   "album": "Letters",
+   "durationSec": 189,
+   "art": 6
+  },
+  {
+   "id": "s8",
+   "title": "Cloudline",
+   "artist": "Ivo Reyes",
+   "album": "Cloudline",
+   "durationSec": 213,
+   "art": 7
+  },
+  {
+   "id": "s9",
+   "title": "Velvet Arcade",
+   "artist": "Halcyon Kids",
+   "album": "Arcade Nights",
+   "durationSec": 169,
+   "art": 8
+  },
+  {
+   "id": "s10",
+   "title": "Driftwood Radio",
+   "artist": "June Ochre",
+   "album": "Ochre",
+   "durationSec": 206,
+   "art": 9
+  },
+  {
+   "id": "s11",
+   "title": "Copper Skyline",
+   "artist": "Atlas Bloom",
+   "album": "Skylines",
+   "durationSec": 238,
+   "art": 10
+  },
+  {
+   "id": "s12",
+   "title": "Sunday Kettle",
+   "artist": "Mira Lane",
+   "album": "Small Rooms",
+   "durationSec": 192,
+   "art": 11
+  },
+  {
+   "id": "s13",
+   "title": "Pulse Runner",
+   "artist": "Volt District",
+   "album": "Overdrive",
+   "durationSec": 207,
+   "art": 12
+  },
+  {
+   "id": "s14",
+   "title": "Quiet Library",
+   "artist": "Ada Fenn",
+   "album": "Margins",
+   "durationSec": 281,
+   "art": 13
+  },
+  {
+   "id": "s15",
+   "title": "Qamar Street",
+   "artist": "Layla Haddad",
+   "album": "Old Cairo Nights",
+   "durationSec": 255,
+   "art": 14
+  },
+  {
+   "id": "s16",
+   "title": "Rain on Tin",
+   "artist": "Harbor & Pine",
+   "album": "Weatherproof",
+   "durationSec": 224,
+   "art": 15
+  },
+  {
+   "id": "s17",
+   "title": "Old Polaroids",
+   "artist": "The Reruns",
+   "album": "Rewind",
+   "durationSec": 185,
+   "art": 16
+  },
+  {
+   "id": "s18",
+   "title": "3 A.M. Ferry",
+   "artist": "Night Signal",
+   "album": "Crossings",
+   "durationSec": 242,
+   "art": 17
+  },
+  {
+   "id": "s19",
+   "title": "Heartbeat Sprint",
+   "artist": "Kinetic",
+   "album": "Interval",
+   "durationSec": 178,
+   "art": 18
+  },
+  {
+   "id": "s20",
+   "title": "Paper Lanterns",
+   "artist": "Sora Vale",
+   "album": "Orchard Sessions",
+   "durationSec": 216,
+   "art": 19
+  },
+  {
+   "id": "s21",
+   "title": "Morning Ledger",
+   "artist": "Ada Fenn",
+   "album": "Margins",
+   "durationSec": 200,
+   "art": 20
+  },
+  {
+   "id": "s22",
+   "title": "Saffron Road",
+   "artist": "Layla Haddad",
+   "album": "Old Cairo Nights",
+   "durationSec": 288,
+   "art": 21
+  },
+  {
+   "id": "s23",
+   "title": "Last Bus Home",
+   "artist": "Night Signal",
+   "album": "Crossings",
+   "durationSec": 219,
+   "art": 22
+  },
+  {
+   "id": "s24",
+   "title": "Iron Steps",
+   "artist": "Volt District",
+   "album": "Overdrive",
+   "durationSec": 194,
+   "art": 23
+  },
+  {
+   "id": "s25",
+   "title": "Window Seat",
+   "artist": "Harbor & Pine",
+   "album": "Weatherproof",
+   "durationSec": 231,
+   "art": 24
+  },
+  {
+   "id": "s26",
+   "title": "Oud at Dusk",
+   "artist": "Tarek Mansour Trio",
+   "album": "Dusk",
+   "durationSec": 302,
+   "art": 25
+  },
+  {
+   "id": "s27",
+   "title": "Retro Arcade Love",
+   "artist": "The Reruns",
+   "album": "Rewind",
+   "durationSec": 203,
+   "art": 26
+  },
+  {
+   "id": "s28",
+   "title": "Northern Lights",
+   "artist": "Lumen Park",
+   "album": "Afterglow",
+   "durationSec": 249,
+   "art": 27
+  },
+  {
+   "id": "s29",
+   "title": "Focus Grid",
+   "artist": "Ada Fenn",
+   "album": "Margins",
+   "durationSec": 227,
+   "art": 28
+  },
+  {
+   "id": "s30",
+   "title": "Coastline Drive",
+   "artist": "Kito & Rae",
+   "album": "Glass",
+   "durationSec": 210,
+   "art": 29
+  }
+ ],
+ "playlists": [
+  {
+   "id": "U2-favorites",
+   "name": "Favorites",
+   "ownerId": "U2",
+   "art": 0,
+   "songIds": [
+    "s2",
+    "s9",
+    "s6",
+    "s16",
+    "s28",
+    "s12"
+   ],
+   "kind": "favorites"
+  },
+  {
+   "id": "U2-chill",
+   "name": "Chill",
+   "ownerId": "U2",
+   "art": 1,
+   "songIds": [
+    "s3",
+    "s1",
+    "s4",
+    "s7",
+    "s10",
+    "s8",
+    "s12",
+    "s16",
+    "s25",
+    "s20"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-workout",
+   "name": "Workout",
+   "ownerId": "U2",
+   "art": 2,
+   "songIds": [
+    "s13",
+    "s19",
+    "s24",
+    "s5",
+    "s11",
+    "s27"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-study-focus",
+   "name": "Study Focus",
+   "ownerId": "U2",
+   "art": 3,
+   "songIds": [
+    "s14",
+    "s21",
+    "s29",
+    "s8",
+    "s20",
+    "s2"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-road-trip",
+   "name": "Road Trip",
+   "ownerId": "U2",
+   "art": 4,
+   "songIds": [
+    "s30",
+    "s11",
+    "s5",
+    "s17",
+    "s28",
+    "s9"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-arabic-classics",
+   "name": "Arabic Classics",
+   "ownerId": "U2",
+   "art": 5,
+   "songIds": [
+    "s15",
+    "s22",
+    "s26"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-rainy-days",
+   "name": "Rainy Days",
+   "ownerId": "U2",
+   "art": 6,
+   "songIds": [
+    "s16",
+    "s25",
+    "s7",
+    "s3"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-throwbacks",
+   "name": "Throwbacks",
+   "ownerId": "U2",
+   "art": 7,
+   "songIds": [
+    "s17",
+    "s27",
+    "s9",
+    "s6"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-late-night",
+   "name": "Late Night",
+   "ownerId": "U2",
+   "art": 8,
+   "songIds": [
+    "s18",
+    "s23",
+    "s1",
+    "s28",
+    "s10"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U2-daily-mix-1",
+   "name": "Daily Mix 1",
+   "ownerId": "U2",
+   "art": 5,
+   "songIds": [
+    "s6",
+    "s7",
+    "s8",
+    "s9",
+    "s10",
+    "s11"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U1-favorites",
+   "name": "Favorites",
+   "ownerId": "U1",
+   "art": 0,
+   "songIds": [
+    "s3",
+    "s24",
+    "s9",
+    "s18",
+    "s27",
+    "s29",
+    "s13"
+   ],
+   "kind": "favorites"
+  },
+  {
+   "id": "U1-chill",
+   "name": "Chill",
+   "ownerId": "U1",
+   "art": 1,
+   "songIds": [
+    "s28",
+    "s1",
+    "s30",
+    "s4",
+    "s11",
+    "s13",
+    "s15"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U1-workout",
+   "name": "Workout",
+   "ownerId": "U1",
+   "art": 2,
+   "songIds": [
+    "s2",
+    "s5",
+    "s9",
+    "s19",
+    "s15",
+    "s7",
+    "s6",
+    "s1",
+    "s10"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U1-study-focus",
+   "name": "Study Focus",
+   "ownerId": "U1",
+   "art": 3,
+   "songIds": [
+    "s4",
+    "s7",
+    "s28",
+    "s13",
+    "s15",
+    "s2",
+    "s25",
+    "s9",
+    "s23"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U1-late-night",
+   "name": "Late Night",
+   "ownerId": "U1",
+   "art": 8,
+   "songIds": [
+    "s19",
+    "s4",
+    "s30",
+    "s9",
+    "s6",
+    "s14",
+    "s7",
+    "s3"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U1-road-trip",
+   "name": "Road Trip",
+   "ownerId": "U1",
+   "art": 4,
+   "songIds": [
+    "s24",
+    "s26",
+    "s10",
+    "s30",
+    "s4",
+    "s23",
+    "s25"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U1-daily-mix-1",
+   "name": "Daily Mix 1",
+   "ownerId": "U1",
+   "art": 5,
+   "songIds": [
+    "s2",
+    "s5",
+    "s17",
+    "s7",
+    "s15",
+    "s4",
+    "s8",
+    "s26",
+    "s24"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U3-favorites",
+   "name": "Favorites",
+   "ownerId": "U3",
+   "art": 0,
+   "songIds": [
+    "s5",
+    "s24",
+    "s26",
+    "s16",
+    "s2",
+    "s11",
+    "s23"
+   ],
+   "kind": "favorites"
+  },
+  {
+   "id": "U3-chill",
+   "name": "Chill",
+   "ownerId": "U3",
+   "art": 1,
+   "songIds": [
+    "s27",
+    "s28",
+    "s21",
+    "s9",
+    "s5",
+    "s7",
+    "s20"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U3-workout",
+   "name": "Workout",
+   "ownerId": "U3",
+   "art": 2,
+   "songIds": [
+    "s25",
+    "s26",
+    "s3",
+    "s24",
+    "s15",
+    "s7",
+    "s11",
+    "s29",
+    "s30"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U3-study-focus",
+   "name": "Study Focus",
+   "ownerId": "U3",
+   "art": 3,
+   "songIds": [
+    "s22",
+    "s18",
+    "s9",
+    "s10",
+    "s8",
+    "s15",
+    "s30",
+    "s25",
+    "s5"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U3-late-night",
+   "name": "Late Night",
+   "ownerId": "U3",
+   "art": 8,
+   "songIds": [
+    "s19",
+    "s15",
+    "s8",
+    "s5",
+    "s4",
+    "s9",
+    "s25",
+    "s20"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U3-throwbacks",
+   "name": "Throwbacks",
+   "ownerId": "U3",
+   "art": 7,
+   "songIds": [
+    "s24",
+    "s18",
+    "s13",
+    "s19",
+    "s12",
+    "s3",
+    "s29",
+    "s6"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U3-daily-mix-1",
+   "name": "Daily Mix 1",
+   "ownerId": "U3",
+   "art": 5,
+   "songIds": [
+    "s19",
+    "s13",
+    "s18",
+    "s22",
+    "s23",
+    "s8",
+    "s29",
+    "s10",
+    "s16"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U4-favorites",
+   "name": "Favorites",
+   "ownerId": "U4",
+   "art": 0,
+   "songIds": [
+    "s15",
+    "s23",
+    "s17",
+    "s14",
+    "s12",
+    "s24",
+    "s6"
+   ],
+   "kind": "favorites"
+  },
+  {
+   "id": "U4-chill",
+   "name": "Chill",
+   "ownerId": "U4",
+   "art": 1,
+   "songIds": [
+    "s16",
+    "s1",
+    "s5",
+    "s23",
+    "s25",
+    "s3",
+    "s17"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U4-workout",
+   "name": "Workout",
+   "ownerId": "U4",
+   "art": 2,
+   "songIds": [
+    "s15",
+    "s27",
+    "s20",
+    "s2",
+    "s16",
+    "s23",
+    "s18",
+    "s7",
+    "s28"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U4-study-focus",
+   "name": "Study Focus",
+   "ownerId": "U4",
+   "art": 3,
+   "songIds": [
+    "s11",
+    "s29",
+    "s13",
+    "s18",
+    "s6",
+    "s21",
+    "s26",
+    "s25",
+    "s23"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U4-late-night",
+   "name": "Late Night",
+   "ownerId": "U4",
+   "art": 8,
+   "songIds": [
+    "s19",
+    "s29",
+    "s28",
+    "s1",
+    "s14",
+    "s22",
+    "s6",
+    "s15"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U4-rainy-days",
+   "name": "Rainy Days",
+   "ownerId": "U4",
+   "art": 6,
+   "songIds": [
+    "s28",
+    "s29",
+    "s15",
+    "s16",
+    "s7",
+    "s1",
+    "s14",
+    "s19"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U4-daily-mix-1",
+   "name": "Daily Mix 1",
+   "ownerId": "U4",
+   "art": 5,
+   "songIds": [
+    "s5",
+    "s29",
+    "s19",
+    "s18",
+    "s13",
+    "s21",
+    "s12",
+    "s28",
+    "s8"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U5-favorites",
+   "name": "Favorites",
+   "ownerId": "U5",
+   "art": 0,
+   "songIds": [
+    "s22",
+    "s24",
+    "s19",
+    "s5",
+    "s6",
+    "s10",
+    "s26"
+   ],
+   "kind": "favorites"
+  },
+  {
+   "id": "U5-chill",
+   "name": "Chill",
+   "ownerId": "U5",
+   "art": 1,
+   "songIds": [
+    "s21",
+    "s25",
+    "s24",
+    "s30",
+    "s19",
+    "s18",
+    "s13"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U5-workout",
+   "name": "Workout",
+   "ownerId": "U5",
+   "art": 2,
+   "songIds": [
+    "s19",
+    "s16",
+    "s21",
+    "s5",
+    "s25",
+    "s1",
+    "s22",
+    "s9",
+    "s6"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U5-study-focus",
+   "name": "Study Focus",
+   "ownerId": "U5",
+   "art": 3,
+   "songIds": [
+    "s29",
+    "s3",
+    "s30",
+    "s1",
+    "s15",
+    "s11",
+    "s20",
+    "s16",
+    "s27"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U5-late-night",
+   "name": "Late Night",
+   "ownerId": "U5",
+   "art": 8,
+   "songIds": [
+    "s1",
+    "s17",
+    "s18",
+    "s6",
+    "s10",
+    "s13",
+    "s16",
+    "s3"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U5-arabic-classics",
+   "name": "Arabic Classics",
+   "ownerId": "U5",
+   "art": 5,
+   "songIds": [
+    "s14",
+    "s7",
+    "s25",
+    "s4",
+    "s13",
+    "s30",
+    "s16",
+    "s18",
+    "s23"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "U5-daily-mix-1",
+   "name": "Daily Mix 1",
+   "ownerId": "U5",
+   "art": 5,
+   "songIds": [
+    "s11",
+    "s19",
+    "s1",
+    "s8",
+    "s30",
+    "s3",
+    "s6",
+    "s9",
+    "s18"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "guest-chill",
+   "name": "Chill",
+   "ownerId": "guest",
+   "art": 1,
+   "songIds": [
+    "s23",
+    "s1",
+    "s28",
+    "s21",
+    "s14",
+    "s7",
+    "s6",
+    "s17"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "guest-workout",
+   "name": "Workout",
+   "ownerId": "guest",
+   "art": 2,
+   "songIds": [
+    "s22",
+    "s11",
+    "s19",
+    "s18",
+    "s9",
+    "s17",
+    "s27",
+    "s24"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "guest-study-focus",
+   "name": "Study Focus",
+   "ownerId": "guest",
+   "art": 3,
+   "songIds": [
+    "s4",
+    "s8",
+    "s23",
+    "s15",
+    "s10",
+    "s22",
+    "s7",
+    "s11"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "guest-late-night",
+   "name": "Late Night",
+   "ownerId": "guest",
+   "art": 8,
+   "songIds": [
+    "s1",
+    "s9",
+    "s30",
+    "s26",
+    "s25",
+    "s6",
+    "s21",
+    "s23"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "guest-road-trip",
+   "name": "Road Trip",
+   "ownerId": "guest",
+   "art": 4,
+   "songIds": [
+    "s11",
+    "s25",
+    "s15",
+    "s12",
+    "s28",
+    "s20",
+    "s21",
+    "s18"
+   ],
+   "kind": "normal"
+  },
+  {
+   "id": "guest-daily-mix-1",
+   "name": "Daily Mix 1",
+   "ownerId": "guest",
+   "art": 5,
+   "songIds": [
+    "s5",
+    "s4",
+    "s19",
+    "s27",
+    "s29",
+    "s10",
+    "s2",
+    "s12"
+   ],
+   "kind": "normal"
+  }
+ ],
+ "recent": {
+  "U2": [
+   "s3",
+   "s6",
+   "s7",
+   "s8",
+   "s9",
+   "s10"
+  ],
+  "guest": [],
+  "U1": [
+   "s27",
+   "s12",
+   "s21",
+   "s4",
+   "s14",
+   "s18"
+  ],
+  "U3": [
+   "s10",
+   "s9",
+   "s2",
+   "s30",
+   "s21",
+   "s29"
+  ],
+  "U4": [
+   "s29",
+   "s28",
+   "s5",
+   "s2",
+   "s16",
+   "s7"
+  ],
+  "U5": [
+   "s1",
+   "s12",
+   "s21",
+   "s3",
+   "s13",
+   "s20"
+  ]
+ }
+}
