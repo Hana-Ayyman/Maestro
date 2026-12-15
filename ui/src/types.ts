@@ -11,6 +11,9 @@ export interface User {
   card: number | null
   /** Name the user's phone advertises over BLE, e.g. MAESTRO-U2. */
   bleName: string | null
+  /** Phase IV: drives the theme accent (context-rules §8.3). Null for Guest until the face module estimates it. */
+  gender?: 'female' | 'male' | null
+  ageBand?: 'child' | 'adult' | 'senior' | null
 }
 
 export interface Song {

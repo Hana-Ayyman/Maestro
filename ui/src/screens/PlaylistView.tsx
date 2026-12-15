@@ -44,7 +44,7 @@ function Row({ song, n, list, playlist }: { song: Song; n: number; list: Song[];
   const row = useFocusable<HTMLTableRowElement>(`pl-row-${song.id}`, {
     meta: { song },
     onSelect: () => {
-      usePlayer.getState().playQueue(list, n, playlist.name)
+      usePlayer.getState().playQueue(list, n, playlist.name, playlist.id)
       navigate(SCREENS.now_playing.route)
     },
   })
@@ -95,7 +95,7 @@ export function PlaylistView() {
   const playAll = (shuffle: boolean) => {
     if (!songs.length) return
     const list = shuffle ? [...songs].sort(() => Math.random() - 0.5) : songs
-    usePlayer.getState().playQueue(list, 0, playlist.name)
+    usePlayer.getState().playQueue(list, 0, playlist.name, playlist.id)
     navigate(SCREENS.now_playing.route)
   }
   const remove = async () => {

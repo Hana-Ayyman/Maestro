@@ -203,3 +203,51 @@ export async function prev(_userId: UserId): Promise<void> {
 export async function setVolume(_userId: UserId, _volume: number): Promise<void> {
   await wait()
 }
+
+// ---- Phase IV: context-driven CRUD (context-rules §8.2) --------------------------------
+
+/** PATCH /users/:id/playlists/:playlistId {name} — rename (Update). Returns the old name, for undo. */
+export async function renamePlaylist(userId: UserId, playlistId: string, name: string): Promise<string | null> {
+  await wait()
+  const playlist = owned(userId).find(p => p.id === playlistId)
+  const clean = name.trim()
+  if (!playlist || !clean || userId === 'guest' || playlist.kind === 'favorites') return null
+  const old = playlist.name
+  playlist.name = clean
+  bumpDataVersion()
+  return old
+}
+
+/** PATCH /users/:id/playlists/:playlistId {songIds} — replace the songs (R8-U refills the time mix). */
+export async function setPlaylistSongs(userId: UserId, playlistId: string, songIds: string[]): Promise<void> {
+  await wait()
+  const playlist = owned(userId).find(p => p.id === playlistId)
+  if (playlist && userId !== 'guest') playlist.songIds = [...songIds]
+  bumpDataVersion()
+}
+
+/**
+ * GET /songs?mood=:mood — songs of a mood. Moods come from Hana's library in the mockups:
+ * Workout = energetic, Study Focus = focus, Late Night = dark, Chill = calm, the rest upbeat
+ * (backend/seed.py uses the same rule).
+ */
+export async function songsByMood(mood: string, limit = 8): Promise<string[]> {
+  await wait()
+  return SONGS.filter(s => moodOf(s.id) === mood).slice(0, limit).map(s => s.id)
+}
+
+export function moodOf(songId: string): string {
+  const hana = (name: string) => db.playlists.find(p => p.ownerId === 'U2' && p.name === name)?.songIds ?? []
+  for (const [name, mood] of [['Workout', 'energetic'], ['Study Focus', 'focus'], ['Late Night', 'dark'], ['Chill', 'calm']] as const) {
+    if (hana(name).includes(songId)) return mood
+  }
+  return 'upbeat'
+}
+
+/** DELETE /users/guest/data — R11b: a guest's session data is deleted when they leave (Delete). */
+export async function wipeGuest(): Promise<void> {
+  await wait()
+  db.playlists = db.playlists.filter(p => p.ownerId !== 'guest')
+  db.recent.guest = []
+  bumpDataVersion()
+}

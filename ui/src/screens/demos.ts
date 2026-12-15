@@ -6,7 +6,9 @@
  */
 import type { NavigateFunction } from 'react-router-dom'
 import { MODES, type GestureName } from '../config/gestures'
-import { timeOfDay } from '../config/context'
+import { setHourOverride, timeOfDay } from '../config/context'
+import { themeFor, type AgeBand, type Emotion, type Gender } from '../config/themes'
+import { useTheme } from '../store/theme'
 import { useSearchQuery } from './Search'
 import * as api from '../services/api'
 import { useConnection } from '../store/connection'
@@ -61,6 +63,19 @@ const overlay = (navigate: NavigateFunction, path: string) => {
   navigate(path, { state: { background: { pathname, search: '', hash: '', state: null, key: 'demo' } } })
 }
 
+/** Phase IV: put the app in one context theme (context-rules §8.3), as load_content.content.theme would. */
+async function themed(nav: NavigateFunction, o: { hour: number; user?: UserId; gender?: Gender | null; emotion?: Emotion; object?: string; ageBand?: AgeBand; path?: string }) {
+  setHourOverride(o.hour)
+  const user = o.user ?? 'U2'
+  await signIn(user, user === 'guest' ? [] : [user])
+  useSession.getState().set({ emotion: o.emotion ?? null, objects: o.object ? { 4: o.object } : {},
+    face: { userId: user === 'guest' ? 'unknown' : user, gender: o.gender ?? null, ageBand: o.ageBand ?? 'adult', estimated: user === 'guest' } })
+  useTheme.getState().setTheme(themeFor({ hour: o.hour, gender: o.gender ?? null, emotion: o.emotion ?? null, object: o.object ?? null, ageBand: o.ageBand ?? null }))
+  if (o.emotion === 'happy') useSession.getState().set({ suggested: 'Happy Moments' })
+  if (o.path?.startsWith('/now')) await playChill()
+  await go(nav, o.path ?? '/home')
+}
+
 export const DEMOS: Demo[] = [
   { id: '1a', n: 1, label: 'Default (Hana’s phone nearby)', run: async nav => { useSession.getState().set({ nearby: { U2: -61 } }); await go(nav, '/users') } },
   { id: '1b', n: 1, label: 'Phone found · ✊ cancel', run: async nav => { useSession.getState().set({ nearby: { U2: -61 } }); await go(nav, '/users'); keepToast('📶', 'Phone found: Hana', '✊ cancel · 3s') } },
@@ -98,4 +113,17 @@ export const DEMOS: Demo[] = [
   { id: '20', n: 20, label: 'Server not reached', run: async nav => { await signIn(); await go(nav, '/home'); useConnection.getState().set({ bridge: 'open', server: false, contextLive: true }) } },
   { id: '21', n: 21, label: 'Empty states (Guest Home)', run: async nav => { await signIn('guest', []); await go(nav, '/home', 900) } },
   { id: '22', n: 22, label: 'Loading skeletons', run: async nav => { await signIn(); api.setLatency(FOREVER); await go(nav, '/home') } },
+  // Phase IV: context themes. Every context changes the look as well as the content (context-rules §8.3).
+  ...([['morning', 8], ['afternoon', 14], ['evening', 20], ['night', 1]] as const).flatMap(([band, hour], i) => [
+    { id: `23${'abcdefgh'[i * 2]}`, n: 23, label: `${band} · female (Hana)`, run: (nav: NavigateFunction) => themed(nav, { hour, user: 'U2', gender: 'female' }) },
+    { id: `23${'abcdefgh'[i * 2 + 1]}`, n: 23, label: `${band} · male (Adel)`, run: (nav: NavigateFunction) => themed(nav, { hour, user: 'U1', gender: 'male' }) },
+  ]),
+  ...(['happy', 'sad', 'angry', 'surprise', 'neutral'] as const).map((emotion, i) => ({
+    id: `24${'abcde'[i]}`, n: 24, label: `${emotion} (evening, Hana)`,
+    run: (nav: NavigateFunction) => themed(nav, { hour: 20, user: 'U2', gender: 'female', emotion, path: i === 0 ? '/now-playing' : '/home' }),
+  })),
+  { id: '25a', n: 25, label: 'Cup → Study Focus, coffee tint', run: nav => themed(nav, { hour: 8, user: 'U2', gender: 'female', object: 'cup', path: '/playlist/U2-study-focus' }) },
+  { id: '25b', n: 25, label: 'Bottle → Workout, energetic tint', run: nav => themed(nav, { hour: 14, user: 'U1', gender: 'male', object: 'bottle', path: '/playlist/U1-workout' }) },
+  { id: '25c', n: 25, label: 'Unknown face 60+ → large guest theme', run: nav => themed(nav, { hour: 8, user: 'guest', gender: 'male', ageBand: 'senior' }) },
+  { id: '25d', n: 25, label: 'Unknown woman → rose guest theme', run: nav => themed(nav, { hour: 20, user: 'guest', gender: 'female' }) },
 ]

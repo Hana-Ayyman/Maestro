@@ -7,6 +7,9 @@
   --bg:#0E0F14; --panel:#16181F; --panel2:#1E2029; --line:#2A2D38;
   --text:#F2F3F7; --muted:#9AA0B2; --dim:#6B7084;
   --accent:#7C5CFF; --accent2:#A58BFF; --ok:#3DDC97; --warn:#FFB547; --bad:#FF5C7A; --pink:#FF6FB5;
+  /* Phase IV: context theme (ui/src/config/themes.ts) and the never-themed gesture colour */
+  --side:#0A0B0F; --hints:#121319; --player:#0A0B0F; --hero:#2A1F5C; --accent-rgb:124,92,255;
+  --gesture:#7C5CFF; --gesture2:#A58BFF; --gesture-rgb:124,92,255; --tint:transparent; --tint-rgb:0,0,0; --tint-on:0; --scale:1;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
@@ -14,7 +17,7 @@ body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
 .screen.on{display:block}
 .emoji{font-family:"Noto Color Emoji",sans-serif}
 /* layout */
-.side{position:absolute;left:0;top:0;bottom:132px;width:236px;background:#0A0B0F;padding:26px 18px;border-right:1px solid var(--line)}
+.side{position:absolute;left:0;top:0;bottom:132px;width:236px;background:var(--side);padding:26px 18px;border-right:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.5px;margin-bottom:30px}
 .logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--pink));display:grid;place-items:center;font-size:18px}
 .nav a{display:flex;align-items:center;gap:12px;padding:12px 12px;border-radius:12px;color:var(--muted);font-weight:600;font-size:15px;margin-bottom:4px;text-decoration:none}
@@ -44,15 +47,15 @@ body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
 .tag.ok{color:var(--ok)} .tag.warn{color:var(--warn)} .tag.ac{color:var(--accent2)}
 .rec{position:absolute;top:8px;left:8px;font-size:10px;font-weight:700;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px;color:#fff;display:flex;gap:5px;align-items:center}
 /* hints strip */
-.hints{position:absolute;left:0;right:0;bottom:88px;height:44px;background:#121319;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 18px;z-index:5}
+.hints{position:absolute;left:0;right:0;bottom:88px;height:44px;background:var(--hints);border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 18px;z-index:5}
 .hints .lbl{font-size:11px;letter-spacing:1.2px;font-weight:800;color:var(--dim);margin-right:6px}
 .chip{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text);background:var(--panel2);border:1px solid var(--line);padding:5px 11px 5px 8px;border-radius:999px;white-space:nowrap}
 .chip .emoji{font-size:16px}
-.chip.hl{border-color:var(--accent);background:rgba(124,92,255,.16)}
+.chip.hl{border-color:var(--gesture);background:rgba(var(--gesture-rgb),.16)}
 .chip small{color:var(--muted);font-weight:500}
 .hints .voice{margin-left:auto}
 /* player bar */
-.player{position:absolute;left:0;right:0;bottom:0;height:88px;background:#0A0B0F;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:18px}
+.player{position:absolute;left:0;right:0;bottom:0;height:88px;background:var(--player);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:18px}
 .player .np{display:flex;align-items:center;gap:12px;width:330px}
 .art{border-radius:8px;position:relative;overflow:hidden;flex:none}
 .player .t{font-weight:700;font-size:14.5px}.player .a{color:var(--muted);font-size:12.5px;margin-top:2px}
@@ -72,11 +75,11 @@ body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
 .card .t{font-weight:700;font-size:14.5px}.card .a{color:var(--muted);font-size:12.5px;margin-top:4px}
 /* cursor */
 .cursor{position:absolute;z-index:40;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
-  background:conic-gradient(var(--accent2) 0 var(--p,60%),rgba(255,255,255,.12) var(--p,60%) 100%);display:grid;place-items:center;filter:drop-shadow(0 4px 12px rgba(124,92,255,.6))}
+  background:conic-gradient(var(--gesture2) 0 var(--p,60%),rgba(255,255,255,.12) var(--p,60%) 100%);display:grid;place-items:center;filter:drop-shadow(0 4px 12px rgba(var(--gesture-rgb),.6))}
 .cursor::before{content:"";width:40px;height:40px;border-radius:50%;background:rgba(14,15,20,.85);position:absolute}
 .cursor .emoji{position:relative;font-size:20px}
-.cursor .tip{position:absolute;left:62px;top:14px;white-space:nowrap;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px}
-.target{outline:3px solid var(--accent2);outline-offset:3px;box-shadow:0 0 0 8px rgba(124,92,255,.15)}
+.cursor .tip{position:absolute;left:62px;top:14px;white-space:nowrap;background:var(--gesture);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px}
+.target{outline:3px solid var(--gesture2);outline-offset:3px;box-shadow:0 0 0 8px rgba(var(--gesture-rgb),.18)}
 /* toast */
 .toast{position:absolute;z-index:45;left:50%;transform:translateX(-50%);bottom:182px;background:#fff;color:#111;border-radius:14px;padding:12px 18px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .toast small{color:#666;font-weight:600;margin-left:8px;font-size:12.5px}
@@ -86,7 +89,7 @@ body{background:#000;font-family:Inter,system-ui,sans-serif;color:var(--text)}
 .tl th{text-align:left;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 .tl td{padding:9px 12px;color:var(--muted)}
 .tl td.tt{color:var(--text);font-weight:650;display:flex;align-items:center;gap:12px}
-.tl tr.cur td{background:rgba(124,92,255,.14)}
+.tl tr.cur td{background:rgba(var(--gesture-rgb),.16)}
 .tl tr.cur td:first-child{border-radius:10px 0 0 10px}.tl tr.cur td:last-child{border-radius:0 10px 10px 0}
 .tl tr.playing td.tt{color:var(--ok)}
 .scrollzone{position:absolute;left:236px;right:0;height:34px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.6px;background:linear-gradient(to top,rgba(124,92,255,.10),transparent)}
@@ -107,8 +110,8 @@ body { overflow: hidden; }
 .target { transform: scale(1.03); position: relative; z-index: 2; }
 .side .target, .tl .target, .key.target { transform: none; }
 /* Undo toast countdown (Phase 1 §1.7: "✊ Undo · 3s"). */
-.toast .countdown { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 3px; background: rgba(124,92,255,.25); overflow: hidden; }
-.toast .countdown i { display: block; height: 100%; background: var(--accent); animation: countdown linear forwards; transform-origin: left; }
+.toast .countdown { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 3px; background: rgba(var(--gesture-rgb),.25); overflow: hidden; }
+.toast .countdown i { display: block; height: 100%; background: var(--gesture); animation: countdown linear forwards; transform-origin: left; }
 @keyframes countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 /* Gesture flash in the tracking card and hint strip. */
 .flash { animation: flash .6s ease-out; }
@@ -117,7 +120,7 @@ body { overflow: hidden; }
 .skel { background: linear-gradient(90deg, var(--panel2) 0%, #262935 50%, var(--panel2) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 /* Highlighted table row (the mockups' .tl tr.cur) and focusable pills. */
-.tl tr.cur td { background: rgba(124,92,255,.14); }
+.tl tr.cur td { background: rgba(var(--gesture-rgb),.16); }
 .pill[data-focus-id], .key[data-focus-id] { cursor: default; }
 .main { overflow-y: auto; scrollbar-width: none; }
 .main::-webkit-scrollbar { display: none; }
@@ -125,3 +128,22 @@ body { overflow: hidden; }
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
   .target { transform: none; }
 }
+
+/* ===== Phase IV: context themes (docs/context-rules.md §8.3) ===== */
+/* Theme changes fade in 600 ms. */
+.screen, .side, .hints, .player, .card, .modal, .cam, .chip, .pill, .key, .userchip, .nav a, .main h1, .main h2, .sub {
+  transition: background-color .6s ease, color .6s ease, border-color .6s ease;
+}
+.screen { color: var(--text); }
+/* Tint: a wash and an edge glow in the object / emotion colour, over everything but below dialogs and toasts. */
+.tint-layer { position: absolute; inset: 0; pointer-events: none; z-index: 28; opacity: var(--tint-on); transition: opacity .6s ease, background .6s ease, box-shadow .6s ease;
+  background: radial-gradient(ellipse at 50% -10%, rgba(var(--tint-rgb),.30) 0, rgba(var(--tint-rgb),.10) 45%, rgba(var(--tint-rgb),.05) 100%);
+  box-shadow: inset 0 0 140px rgba(var(--tint-rgb),.55), inset 0 0 0 4px rgba(var(--tint-rgb),.7); }
+.theme-badge { position: absolute; left: 254px; bottom: 140px; z-index: 29; display: flex; gap: 6px; pointer-events: none; }
+.theme-badge span { font-size: 11px; font-weight: 750; padding: 4px 9px; border-radius: 999px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+.theme-badge span.tint { color: #111; background: var(--tint); border-color: var(--tint); }
+/* Senior scale (R15): larger text and targets in the content, sidebar and hint strip. */
+.main, .side .nav, .hints { zoom: var(--scale); }
+/* Light (afternoon) base: the mockups' white controls need an edge. */
+.screen[data-light="true"] .btns .pp { box-shadow: 0 0 0 1px var(--line); }
+.screen[data-light="true"] .toast { border: 1px solid var(--line); }

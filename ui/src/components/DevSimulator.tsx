@@ -14,10 +14,15 @@ import type { MaestroMessage } from '../input/messages'
 import { mockInput } from '../input/mockAdapter'
 import { BRIDGE_URL } from '../input/wsAdapter'
 import { useConnection } from '../store/connection'
+import { setHourOverride, timeOfDay } from '../config/context'
+import { EMOTION_EMOJI, type Emotion } from '../config/themes'
 import { useSession } from '../store/session'
 
 export const SIM_WIDTH = 340
 const PHONES: [string, string, number][] = [['U1', 'Adel', -70], ['U2', 'Hana', -61], ['U3', 'Mazen', -66], ['U4', 'Marwan', -72], ['U5', 'Ahmed', -75]]
+const EMOTIONS: Emotion[] = ['neutral', 'happy', 'sad', 'angry', 'surprise', 'disgust']
+const OBJECTS: [string, number, string][] = [['cup', 4, '☕'], ['bottle', 2, '🥤'], ['cell phone', 9, '📱']]
+const HOURS: [string, number][] = [['Morning 08:00', 8], ['Afternoon 14:00', 14], ['Evening 20:00', 20], ['Night 01:00', 1], ['Real clock', -1]]
 const KEYS: Record<string, Intent> = {
   ArrowRight: 'right', ArrowLeft: 'left', ArrowUp: 'up', ArrowDown: 'down',
   Enter: 'yes', ' ': 'play_pause', Backspace: 'back', Escape: 'back', Delete: 'unlike',
@@ -47,6 +52,9 @@ export function DevSimulator({ open, onToggle }: { open: boolean; onToggle: () =
   const mode = useSession(s => s.mode)
   const present = useSession(s => s.present)
   const nearby = useSession(s => s.nearby)
+  const face = useSession(s => s.face)
+  const objects = useSession(s => s.objects)
+  const [hour, setHour] = useState(-1)
   const { bridge, server, contextLive } = useConnection()
   const [feed, setFeed] = useState<{ id: number; origin: Origin; m: MaestroMessage }[]>([])
 
@@ -104,7 +112,7 @@ export function DevSimulator({ open, onToggle }: { open: boolean; onToggle: () =
         <div className="grid grid-cols-2 gap-1">{HAND_GESTURES.map(g => <GestureButton key={g} g={g} />)}</div>
       </section>
       <section>
-        <div className="text-[11px] font-bold text-dim mb-1">MAESTRO MODE (DollarPy)</div>
+        <div className="text-[11px] font-bold text-dim mb-1">MAESTRO MODE ($1 recognizer)</div>
         <div className="grid grid-cols-2 gap-1">{MAESTRO_GESTURES.map(g => <GestureButton key={g} g={g} />)}</div>
       </section>
 
@@ -120,6 +128,50 @@ export function DevSimulator({ open, onToggle }: { open: boolean; onToggle: () =
             <button key={id} className={btn} onClick={() => togglePhone(id, rssi)}>
               {id in nearby ? '📶' : '⚪'} {i + 1} · {name} ({id}) {id in nearby ? `· ${rssi} dBm · tap to leave` : '· tap to arrive'}
             </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">FACE (Phase IV · face ID, gender / age for guests)</div>
+        <div className="grid grid-cols-2 gap-1">
+          {PHONES.map(([id, name]) => (
+            <button key={id} className={btn} onClick={() => mockInput.face(id)}>{face?.userId === id ? '🙂' : '⚪'} {name}'s face</button>
+          ))}
+          <button className={btn} onClick={() => mockInput.face('unknown', 'female', 'adult')}>👩 Unknown woman</button>
+          <button className={btn} onClick={() => mockInput.face('unknown', 'male', 'adult')}>👨 Unknown man</button>
+          <button className={btn} onClick={() => mockInput.face('unknown', 'male', 'senior')}>👴 Unknown, 60+</button>
+          <button className={btn} onClick={() => face && mockInput.faceLost(face.userId)}>🚫 Face leaves</button>
+        </div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">EXPRESSION (Phase IV)</div>
+        <div className="grid grid-cols-3 gap-1">
+          {EMOTIONS.map(e => <button key={e} className={btn} onClick={() => mockInput.emotion(e)}><span className="emoji">{EMOTION_EMOJI[e]}</span> {e}</button>)}
+        </div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">OBJECTS (YOLO) · $1 WITH AN OBJECT</div>
+        <div className="grid grid-cols-1 gap-1">
+          {OBJECTS.map(([label, id, emoji]) => (
+            <button key={label} className={btn} onClick={() => mockInput.object(label, id, !(id in objects))}>
+              {id in objects ? '✅' : '⚪'} <span className="emoji">{emoji}</span> {label} #{id} {id in objects ? '· tap to remove' : '· tap to show'}
+            </button>
+          ))}
+          <div className="grid grid-cols-2 gap-1">
+            <button className={btn} onClick={() => mockInput.objectGesture('bottle', 2, 'circle')}>🥤 ⭕ circle</button>
+            <button className={btn} onClick={() => mockInput.objectGesture('bottle', 2, 'swipe_right')}>🥤 ➡️ swipe</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div className="text-[11px] font-bold text-dim mb-1">TIME OF DAY · {timeOfDay().tod}</div>
+        <div className="grid grid-cols-2 gap-1">
+          {HOURS.map(([label, h]) => (
+            <button key={label} className={btn + (hour === h ? ' border-accent' : '')} onClick={() => { setHourOverride(h < 0 ? null : h); setHour(h) }}>{label}</button>
           ))}
         </div>
       </section>

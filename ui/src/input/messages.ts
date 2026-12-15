@@ -4,6 +4,7 @@
  * (marked "requested"). Field names match the JSON exactly.
  */
 import type { GestureName, Mode } from '../config/gestures'
+import type { AgeBand, Emotion, Gender, Theme } from '../config/themes'
 
 export type Source = 'gesture' | 'bluetooth' | 'server' | 'context' | 'ui'
 export type Screen = 'users' | 'home' | 'now_playing' | 'search' | 'library' | 'playlist' | 'add_to_playlist' | 'help'
@@ -50,6 +51,15 @@ export interface LoadContentContent {
   playlist?: string
   first_visit?: boolean
   message?: string
+  // Phase IV (context-rules §8.4)
+  theme?: Theme
+  emotion?: Emotion | null
+  object?: string | null
+  identity?: { user_id: string; face: boolean; phone: boolean }
+  /** CRUD by context: the UI shows it and runs `undo` on ✊ within 3 s. */
+  toast?: { text: string; emoji?: string; undo?: { op: 'add_song' | 'remove_song'; playlist_id: string; song_id: string } }
+  /** Data changed on the backend: reload. */
+  refresh?: boolean
   [key: string]: unknown
 }
 
@@ -58,15 +68,34 @@ export type LoadContentMsg = Msg<'load_content', {
   user_id?: string | null
   action?: Action
   content?: LoadContentContent
-  trigger?: { kind?: 'gesture' | 'user' | 'presence' | 'manual'; value?: string }
+  trigger?: { kind?: 'gesture' | 'user' | 'presence' | 'manual' | 'face' | 'object' | 'emotion' | 'gaze' | 'time'; value?: string }
 }>
 
 /** requested (context-rules §6.2): the UI reports its screen after every change. */
-export type UiStateMsg = Msg<'ui_state', { screen: Screen | null; user_id: string | null; playing: boolean; undo_open: boolean }>
+export type UiStateMsg = Msg<'ui_state', {
+  screen: Screen | null; user_id: string | null; playing: boolean; undo_open: boolean
+  /** Phase IV: the AR record shows this song; CRUD rules use its playlist. */
+  track?: { id: string; title: string; artist: string; playlist_id: string | null; playing: boolean } | null
+}>
+
+// Phase IV camera messages (sent by the gesture module's process, docs/message-format.json)
+export type ObjectDetectedMsg = Msg<'object_detected', { label: string; track_id: number; bbox?: number[]; conf?: number }>
+export type ObjectLostMsg = Msg<'object_lost', { label: string; track_id: number }>
+export type ObjectGestureMsg = Msg<'object_gesture', { label: string; track_id: number; gesture: GestureName; score?: number }>
+export type FaceIdentifiedMsg = Msg<'face_identified', {
+  user_id: string; score?: number; gender?: Gender | null; age_band?: AgeBand | null; estimated?: boolean
+}>
+export type FaceLostMsg = Msg<'face_lost', { user_id: string }>
+export type EmotionChangedMsg = Msg<'emotion_changed', { emotion: Emotion; confidence?: number }>
+/** Gaze in stage pixels (1440×900), about 15 per second. */
+export type GazePointMsg = Msg<'gaze_point', { x: number; y: number; conf?: number }>
+export type CalibrationMsg = Msg<'calibration', { phase: 'start' | 'point' | 'done' | 'result' | 'cancel'; x?: number; y?: number; error_px?: number; user_id?: string | null }>
 
 export type MaestroMessage =
   | HelloMsg | GestureDetectedMsg | ModeChangedMsg | SetModeMsg | PresenceChangedMsg
   | UserDiscoveredMsg | UserLostMsg | LoadContentMsg | UiStateMsg
+  | ObjectDetectedMsg | ObjectLostMsg | ObjectGestureMsg | FaceIdentifiedMsg | FaceLostMsg
+  | EmotionChangedMsg | GazePointMsg | CalibrationMsg
 
 export type MessageType = MaestroMessage['type']
 export type MessageOf<T extends MessageType> = Extract<MaestroMessage, { type: T }>

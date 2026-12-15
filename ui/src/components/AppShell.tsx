@@ -24,6 +24,7 @@ import { PlayerBar } from './PlayerBar'
 import { Sidebar } from './Sidebar'
 import { STAGE_ROOT_ID } from './StagePortal'
 import { Toasts } from './Toasts'
+import { ThemeLayer, useThemeVars } from './ThemeLayer'
 import { TrackingCard } from './TrackingCard'
 
 const SIDEBAR_ITEM: Partial<Record<Screen, 'home' | 'search' | 'library' | 'help'>> = {
@@ -38,6 +39,7 @@ export function AppShell() {
   const fullBleed = screen === 'users'
   // Opened directly (no screen behind it): show Home behind the overlay.
   const behindOverlay = signedIn ? <Home /> : null
+  const { style, light, theme } = useThemeVars()
 
   const screens = (
     <Routes location={background ?? location}>
@@ -54,7 +56,7 @@ export function AppShell() {
   )
 
   return (
-    <div className="screen on" id={STAGE_ROOT_ID}>
+    <div className="screen on" id={STAGE_ROOT_ID} style={style} data-light={light} data-theme={`${theme.base} ${theme.accent} ${theme.tint ?? 'none'}`}>
       {!fullBleed && <Sidebar active={screen ? SIDEBAR_ITEM[screen] ?? null : null} />}
       {fullBleed ? screens : <div className="main">{screens}</div>}
       <Routes>
@@ -65,6 +67,7 @@ export function AppShell() {
       <TrackingCard />
       {!fullBleed && <HintStrip screen={screen} />}
       {!fullBleed && <PlayerBar />}
+      <ThemeLayer theme={theme} />
       <Toasts />
       <GlobalStates />
     </div>

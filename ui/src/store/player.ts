@@ -15,7 +15,9 @@ interface PlayerStore extends PlaybackState {
   /** The active user's favourite song ids. */
   favorites: string[]
   current: () => Song | null
-  playQueue: (songs: Song[], index: number, contextLabel: string | null) => void
+  /** contextId: the playlist id when the queue is a playlist (context CRUD rules use it). */
+  contextId: string | null
+  playQueue: (songs: Song[], index: number, contextLabel: string | null, contextId?: string | null) => void
   togglePlay: () => void
   pause: (quiet?: boolean) => void
   resume: () => void
@@ -39,13 +41,14 @@ export const usePlayer = create<PlayerStore>((set, get) => ({
   positionSec: 0,
   volume: 62,
   contextLabel: null,
+  contextId: null,
   favorites: [],
 
   current: () => get().queue[get().index] ?? null,
 
-  playQueue: (songs, index, contextLabel) => {
+  playQueue: (songs, index, contextLabel, contextId = null) => {
     if (!songs.length) return
-    set({ queue: songs, index, playing: true, positionSec: 0, contextLabel })
+    set({ queue: songs, index, playing: true, positionSec: 0, contextLabel, contextId })
     void api.play(userId(), songs[index].id, contextLabel)
     sound.tick()
   },
@@ -139,7 +142,7 @@ export const usePlayer = create<PlayerStore>((set, get) => ({
     })
   },
 
-  stop: () => set({ queue: [], index: 0, playing: false, positionSec: 0, contextLabel: null }),
+  stop: () => set({ queue: [], index: 0, playing: false, positionSec: 0, contextLabel: null, contextId: null }),
 }))
 
 /** The silent timer: one tick per second while playing. */

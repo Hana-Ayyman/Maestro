@@ -86,7 +86,7 @@ export function TrackingCard() {
     <div className="cam">
       <div className={`feed${camera.live ? ' live' : ''}`}>
         {camera.img}
-        <div className="rec" style={{ background: mode === 'maestro' ? 'rgba(124,92,255,.85)' : 'rgba(0,0,0,.55)' }}>
+        <div className="rec" style={{ background: mode === 'maestro' ? 'rgba(var(--gesture-rgb),.85)' : 'rgba(0,0,0,.55)' }}>
           <E>{MODES[mode].emoji}</E>{MODES[mode].label.toUpperCase()}
         </div>
         {present && !camera.live && <><div className="head" /><div className="person" /></>}
@@ -94,7 +94,7 @@ export function TrackingCard() {
         {last && (
           <div key={last.at} className={fresh ? 'flash' : ''} style={{
             position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 14, display: 'grid', placeItems: 'center',
-            background: fresh ? 'rgba(124,92,255,.35)' : 'rgba(0,0,0,.35)', fontSize: 30, opacity: fresh ? 1 : 0.55,
+            background: fresh ? 'rgba(var(--gesture-rgb),.35)' : 'rgba(0,0,0,.35)', fontSize: 30, opacity: fresh ? 1 : 0.55,
           }}><E>{GESTURES[last.name].emoji}</E></div>
         )}
         {!present && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--warn)', fontWeight: 700, fontSize: 13, background: camera.live ? 'rgba(0,0,0,.45)' : undefined }}>Nobody in view</div>}
