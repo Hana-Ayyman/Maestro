@@ -21,9 +21,9 @@ websockets==16.1.1
 # --- Phase IV ---------------------------------------------------------------
 # PyTorch (YOLO) is installed first, CPU build, from its own index:
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-# ultralytics is installed with --no-deps (see setup.bat) because it would pull in
-# opencv-python, which clashes with opencv-contrib-python above. Its other deps:
-ultralytics==8.3.240
+# Ultralytics itself is in requirements-nodeps.txt (installed with --no-deps): its own
+# requirements would pull in opencv-python, which clashes with opencv-contrib-python above.
+# Its other dependencies:
 ultralytics-thop>=2.0
 lap>=0.5.12
 pillow>=10

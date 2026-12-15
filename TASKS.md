@@ -1,4 +1,20 @@
-# Maestro: Phase II tasks
+# Maestro: tasks
+
+## Phase IV (15 pts): built, to be reviewed and run
+
+Everything below is built and tested offline (see [`RUBRIC-PHASE4.md`](RUBRIC-PHASE4.md)). Each owner reviews their folder. What only people can do:
+
+| # | Task | Who | Details |
+|---|---|---|---|
+| 1 | **Review your folder** | Everyone | Mazen: `vision/dollar`, `vision/objects`, `vision/pipeline.py`, `gesture/` changes. Adel: `vision/face`, `analysis/`, `docs/experiment/`, `backend/`. Marwan: `context/`, `docs/context-rules.md` §8. Hana: `ui/`, `vision/gaze`, `vision/ar`, `docs/heuristic-evaluation.md`. Ahmed: `server/`, `docs/message-format.json`. |
+| 2 | **Live camera check** | Mazen (leads) | On a laptop with a webcam: `python scripts/get_models.py`, then `start-maestro.bat`. Check a cup (box + AR record), a smile (golden tint), `/calibrate` then look at a tile. |
+| 3 | **Enroll faces** | Everyone | `python -m vision.face.enroll --user U<n> --camera 0` (5 photos each, on the demo laptop). |
+| 4 | **Run the experiment (10 people)** | Everyone, Adel leads | [`docs/experiment/protocol.md`](docs/experiment/protocol.md): consent, `/calibrate`, `/experiment`, about 35 min each. |
+| 5 | **ANOVA results** | Adel | Export the two CSVs, then run `python analysis/anova.py` (see [`analysis/README.md`](analysis/README.md)); paste `docs/experiment/results/results.md` into the report. |
+| 6 | **Heuristic evaluators 2 and 3** | Two teammates | Fill in §4 of [`docs/heuristic-evaluation.md`](docs/heuristic-evaluation.md) on your own, then merge into §5. |
+| 7 | **Submission** | Everyone | Fill in the Phase IV sheet (project name, links, IDs, signatures). |
+
+# Phase II tasks
 
 Phase II rubric: 8 items, 10 points.
 
@@ -57,6 +73,7 @@ cd ui && npm run dev                       # 6. web app: http://localhost:5173
 | Server | `python server/test_server.py` | 9 tests OK |
 | Context | `python context/test_context.py` | 29 tests OK |
 | Bluetooth | `python bluetooth/test_presence.py` | 16 tests OK |
+| **Everything (Phase IV)** | `pytest` (repo root) | **228 passed** (15 Dec 2026) |
 | Hand poses | `python gesture/test_hand_poses.py` | 15 tests OK |
 | Air gestures | `python gesture/test_recognizer.py` | 10 tests OK |
 | Camera preview stream | `python gesture/test_video_stream.py` | 4 tests OK |
