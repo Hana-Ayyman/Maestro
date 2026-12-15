@@ -7,3 +7,4 @@ How to resume (another account / teammate): read the spec (`docs/superpowers/spe
 - Setup: Ruling: camera features run inside the gesture module's process (it already owns the webcam) and send with `source: "gesture"`. Cost if wrong: one process to restart if a stage crashes; each stage is isolated with try/except and can be turned off by flag.
 
 ## Tasks
+- Task 2 (server): complete — extended ROUTES/REQUIRED/replay for Phase IV types. Tests: `python server/test_server.py` → 9 OK; `python server/test_server_phase4.py` → 26 OK (includes the 9 inherited).

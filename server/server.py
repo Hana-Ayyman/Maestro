@@ -14,6 +14,10 @@ What it does
     gestures are not answered; the web app's own copy of the rules
     (ui/src/input/mockContext.ts) covers the Dev Simulator.
 
+Phase IV adds the camera features (objects, face, emotion, gaze, calibration), all
+sent by the gesture module's process; see ROUTES. The latest face and emotion are
+replayed to late joiners like mode and presence.
+
 Run:  python server.py [--host 127.0.0.1] [--port 65434] [-v]
 """
 import argparse
@@ -34,8 +38,20 @@ ROUTES = {
     "user_lost": ({"bluetooth"}, ["context", "ui"]),
     "load_content": ({"context"}, ["ui"]),
     "set_mode": ({"ui", "context"}, ["gesture"]),
-    "ui_state": ({"ui"}, ["context"]),
+    "ui_state": ({"ui"}, ["context", "gesture"]),   # gesture: the AR record shows the current song
+    # Phase IV: camera features run inside the gesture module's process.
+    "object_detected": ({"gesture"}, ["context", "ui"]),
+    "object_lost": ({"gesture"}, ["context", "ui"]),
+    "object_gesture": ({"gesture"}, ["context", "ui"]),
+    "face_identified": ({"gesture"}, ["context", "ui"]),
+    "face_lost": ({"gesture"}, ["context", "ui"]),
+    "emotion_changed": ({"gesture"}, ["context", "ui"]),
+    "gaze_point": ({"gesture"}, ["ui"]),             # ~15 Hz, feedback only (heatmap, gaze highlight)
+    "calibration": ({"ui", "gesture"}, ["gesture", "ui"]),
 }
+
+# Phase IV: the latest of these is replayed to a module that connects late.
+CACHED = ("mode_changed", "presence_changed", "face_identified", "emotion_changed")
 
 # type -> required keys inside `data`
 REQUIRED = {
@@ -48,6 +64,14 @@ REQUIRED = {
     "user_lost": ["user_id"],
     "load_content": ["screen"],
     "ui_state": ["screen"],
+    "object_detected": ["label", "track_id"],
+    "object_lost": ["label", "track_id"],
+    "object_gesture": ["label", "track_id", "gesture"],
+    "face_identified": ["user_id"],
+    "face_lost": ["user_id"],
+    "emotion_changed": ["emotion"],
+    "gaze_point": ["x", "y"],
+    "calibration": ["phase"],
 }
 
 def validate(msg):
@@ -156,15 +180,18 @@ class MaestroServer:
             self.users[data["user_id"]] = msg
         elif kind == "user_lost":
             self.users.pop(data["user_id"], None)
-        elif kind in ("mode_changed", "presence_changed"):
+        elif kind in CACHED:
             self.cache[kind] = msg
+        elif kind == "face_lost":
+            self.cache.pop("face_identified", None)
         elif kind == "gesture_detected":
             msg = {**msg, "data": {**data, "user_id": self.current_user}}
 
-        LOG.info("%-9s %-17s %s", msg["source"], kind, msg["data"])
-        delivered = [self.send(t, msg) for t in targets]
+        if kind != "gaze_point":                       # 15 Hz would flood the log
+            LOG.info("%-9s %-17s %s", msg["source"], kind, msg["data"])
+        delivered = [self.send(t, msg) for t in targets if t != msg["source"]]
 
-        if not any(delivered):
+        if not any(delivered) and kind != "gaze_point":
             LOG.info("  (nobody online to receive %s)", kind)
 
     def send(self, module, msg):
