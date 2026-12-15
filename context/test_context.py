@@ -14,6 +14,12 @@ def d(out):
     return out[0]["data"]
 
 
+def core(content):
+    """Phase II content keys only. Phase IV adds content.theme to every load_content
+    (context-rules §8.3); test_context_phase4.py checks it."""
+    return {k: v for k, v in content.items() if k != "theme"}
+
+
 class Tests(unittest.TestCase):
     def setUp(self):
         self.e = ContextEngine()
@@ -66,7 +72,7 @@ class Tests(unittest.TestCase):
     def test_newcomer_does_not_take_over(self):
         self.login("U2")
         out = self.login("U3", now=110)
-        self.assertEqual(d(out)["content"], {"newcomer": "U3"})
+        self.assertEqual(core(d(out)["content"]), {"newcomer": "U3"})
         self.assertEqual(d(out)["user_id"], "U2")
 
     def test_thumb_up_confirms_switch(self):
@@ -80,7 +86,7 @@ class Tests(unittest.TestCase):
         self.login("U2")
         self.login("U3", now=110)
         out = self.e.tick(now=110 + cm.NEWCOMER_S)
-        self.assertEqual(d(out)["content"], {"newcomer": None})
+        self.assertEqual(core(d(out)["content"]), {"newcomer": None})
         self.ui("home")
         out = self.g("thumb_up", now=120)
         self.assertEqual(d(out)["action"], "select")   # no longer a switch
@@ -175,7 +181,7 @@ class Tests(unittest.TestCase):
         self.e.handle(m("presence_changed", present=False), now=1000)
         self.assertEqual(self.e.tick(now=1005), [])
         out = self.e.tick(now=1010)
-        self.assertEqual(d(out)["content"], {"overlay": "away"})
+        self.assertEqual(core(d(out)["content"]), {"overlay": "away"})
         self.assertEqual(d(out)["action"], "none")
         self.assertEqual(self.e.tick(now=1030), [])
         out = self.e.tick(now=1060)
@@ -191,7 +197,7 @@ class Tests(unittest.TestCase):
         self.e.handle(m("presence_changed", present=False), now=1000)
         self.e.tick(now=1011)
         out = self.e.handle(m("presence_changed", present=True), now=1020)
-        self.assertEqual(d(out)["content"], {"overlay": None})
+        self.assertEqual(core(d(out)["content"]), {"overlay": None})
 
     def test_open_palm_resumes_after_long_absence(self):
         self.login()
