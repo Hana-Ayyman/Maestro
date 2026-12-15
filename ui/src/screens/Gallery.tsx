@@ -30,6 +30,9 @@ export const GALLERY: { n: number; title: string; route?: string }[] = [
   { n: 20, title: 'Connection states' },
   { n: 21, title: 'Empty states' },
   { n: 22, title: 'Loading skeletons' },
+  { n: 23, title: 'Phase IV · context theme: time of day × gender' },
+  { n: 24, title: 'Phase IV · context theme: facial expression' },
+  { n: 25, title: 'Phase IV · context theme: objects and age' },
 ]
 
 const THUMB_W = 300
@@ -56,7 +59,7 @@ export function Gallery() {
         <Link to="/users" className="text-accent2 font-bold">Open the app →</Link>
       </div>
       <p className="text-muted mt-2">
-        Every screen and state (#1–#22), live. Numbers 1–8 are the Phase 1 screens (§1.10, Hana’s mockups).
+        Every screen and state (#1–#22), and the Phase IV context themes (#23–#25), live. Numbers 1–8 are the Phase 1 screens (§1.10, Hana’s mockups).
         Click a thumbnail to open that state full size.
       </p>
       <div className="space-y-7 mt-8">

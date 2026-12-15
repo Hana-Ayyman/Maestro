@@ -4,6 +4,7 @@
  * Used by the Dev Simulator. Messages go on the bus with origin 'local'.
  */
 import { GESTURES, type GestureName, type Mode } from '../config/gestures'
+import type { AgeBand, Emotion, Gender } from '../config/themes'
 import { USERS } from '../mocks/users'
 import { useSession } from '../store/session'
 import { inputBus } from './inputBus'
@@ -39,6 +40,33 @@ export const mockInput = {
 
   userLost(userId: string) {
     publish(makeMessage('user_lost', 'bluetooth', { user_id: userId, device_address: `AA:BB:CC:DD:EE:0${userId.slice(1)}` }))
+  },
+
+  // ---- Phase IV camera messages (the gesture module's process sends these) ----
+  face(userId: string, gender: Gender | null = null, ageBand: AgeBand | null = 'adult') {
+    const known = userId !== 'unknown'
+    const user = USERS.find(u => u.id === userId)
+    publish(makeMessage('face_identified', 'gesture', {
+      user_id: userId, score: known ? 0.61 : 0.12,
+      gender: known ? user?.gender ?? null : gender, age_band: known ? user?.ageBand ?? 'adult' : ageBand, estimated: !known,
+    }))
+  },
+  faceLost(userId: string) {
+    publish(makeMessage('face_lost', 'gesture', { user_id: userId }))
+  },
+  emotion(emotion: Emotion) {
+    publish(makeMessage('emotion_changed', 'gesture', { emotion, confidence: 0.85 }))
+  },
+  object(label: string, trackId: number, present: boolean) {
+    publish(present
+      ? makeMessage('object_detected', 'gesture', { label, track_id: trackId, bbox: [520, 300, 120, 160], conf: 0.82 })
+      : makeMessage('object_lost', 'gesture', { label, track_id: trackId }))
+  },
+  objectGesture(label: string, trackId: number, gesture: GestureName) {
+    publish(makeMessage('object_gesture', 'gesture', { label, track_id: trackId, gesture, score: 0.88 }))
+  },
+  gaze(x: number, y: number) {
+    publish(makeMessage('gaze_point', 'gesture', { x, y, conf: 0.9 }))
   },
 
   loadContent(data: LoadContentMsg['data']) {

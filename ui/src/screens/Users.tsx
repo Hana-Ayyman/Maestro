@@ -45,7 +45,7 @@ export function Users() {
 
   return (
     <>
-      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 0%,#2a1f5c 0,#0E0F14 60%)' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 0%,var(--hero) 0,var(--bg) 60%)' }} />
       <div className="logo" style={{ position: 'absolute', left: 40, top: 32 }}><div className="mark"><E>🎼</E></div>Maestro</div>
       <div style={{ position: 'absolute', left: 0, right: 0, top: 150, textAlign: 'center' }}>
         <h1 style={{ fontSize: 46, letterSpacing: -1.2, fontWeight: 800 }}>Who’s listening?</h1>

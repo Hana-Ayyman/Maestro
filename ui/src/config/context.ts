@@ -28,6 +28,30 @@ export const TIMING = {
 /** Percentage points per volume_up / volume_down. */
 export const VOLUME_STEP = 10
 
+/** Phase IV context timings (context-rules §8.2), same values as context/context_module.py. */
+export const PHASE4_TIMING = {
+  /** R13: the emotion tint changes at most this often. */
+  emotionMinIntervalMs: 10_000,
+  /** R13-C: happy this long while a song plays → add it to Happy Moments. */
+  happyCreateMs: 5_000,
+  /** R13-D: a skip within this long after an angry / disgusted face removes the song. */
+  frownSkipMs: 10_000,
+  /** R12: a phone in view this long pauses the music. */
+  phonePauseMs: 2_000,
+  /** R11b: the guest's data is deleted after no face for this long. */
+  guestWipeMs: 20_000,
+  /** R14: looking at one item this long moves the highlight there. */
+  gazeDwellMs: 800,
+}
+
+/** R8-U: the mix renamed and refilled for each time band (mood of its songs). */
+export const TIME_MIX: Record<string, { name: string; mood: string }> = {
+  morning: { name: 'Morning Mix', mood: 'focus' },
+  afternoon: { name: 'Afternoon Mix', mood: 'energetic' },
+  evening: { name: 'Evening Mix', mood: 'calm' },
+  night: { name: 'Night Mix', mood: 'dark' },
+}
+
 /** R8: greeting and suggested playlist by hour (local time). */
 export const TIME_OF_DAY: { from: number; to: number; tod: TimeOfDay; greeting: string; playlist: string }[] = [
   { from: 5, to: 12, tod: 'morning', greeting: 'Good morning', playlist: 'Study Focus' },
@@ -36,7 +60,13 @@ export const TIME_OF_DAY: { from: number; to: number; tod: TimeOfDay; greeting: 
   { from: 23, to: 29, tod: 'night', greeting: 'Good night', playlist: 'Late Night' },
 ]
 
+/** Demo / Dev Simulator: pretend it is this hour (null = the real clock). */
+let hourOverride: number | null = null
+export const setHourOverride = (h: number | null) => { hourOverride = h }
+export const currentHour = (date = new Date()) => hourOverride ?? date.getHours()
+
 export function timeOfDay(date = new Date()) {
-  const h = date.getHours() < 5 ? date.getHours() + 24 : date.getHours()
+  const hour = currentHour(date)
+  const h = hour < 5 ? hour + 24 : hour
   return TIME_OF_DAY.find(t => h >= t.from && h < t.to) ?? TIME_OF_DAY[2]
 }

@@ -32,7 +32,7 @@ export function NowPlaying() {
   const liked = favorites.includes(song.id)
 
   return (
-    <div style={{ position: 'absolute', inset: 0, padding: '28px 36px', background: 'radial-gradient(ellipse at 30% 30%,rgba(124,92,255,.35),transparent 60%)' }}>
+    <div style={{ position: 'absolute', inset: 0, padding: '28px 36px', background: 'radial-gradient(ellipse at 30% 30%,rgba(var(--accent-rgb),.35),transparent 60%)' }}>
       <div style={{ display: 'flex', gap: 48, alignItems: 'center', marginTop: 110 }}>
         <div style={{ position: 'relative' }}>
           <Art i={song.art} size={380} radius={18} />

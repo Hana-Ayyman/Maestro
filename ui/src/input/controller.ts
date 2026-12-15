@@ -20,19 +20,28 @@ import { usePlayer } from '../store/player'
 import { useSession } from '../store/session'
 import { runBackHandler, useUi } from '../store/ui'
 import { TIMING, timeOfDay } from '../config/context'
+import { useTheme } from '../store/theme'
+import { bumpDataVersion } from '../store/dataVersion'
 import type { Song } from '../types'
 import { inputBus, type Origin } from './inputBus'
 import { makeMessage, type LoadContentMsg } from './messages'
 import { sendToServer } from './wsAdapter'
 
-const TRIGGER_EMOJI: Record<string, string> = { user: '📶', presence: '👋', gesture: '✋', manual: 'ℹ️' }
+const TRIGGER_EMOJI: Record<string, string> = { user: '📶', presence: '👋', gesture: '✋', manual: 'ℹ️', face: '🙂', object: '📦', emotion: '💬', gaze: '👀', time: '🕒' }
 
 function sendUiState() {
   const s = useSession.getState()
   sendToServer(makeMessage('ui_state', 'ui', {
     screen: s.currentScreen, user_id: s.activeUserId,
     playing: usePlayer.getState().playing, undo_open: useUi.getState().undoOpen(),
+    track: currentTrack(),
   }))
+}
+
+function currentTrack() {
+  const p = usePlayer.getState()
+  const song = p.current()
+  return song ? { id: song.id, title: song.title, artist: song.artist, playlist_id: p.contextId, playing: p.playing } : null
 }
 
 /** Fist / Z: undo if an undo toast is showing, else close the top dialog, else go back one screen. */
@@ -126,7 +135,23 @@ async function applyLoadContent(navigate: NavigateFunction, data: LoadContentMsg
     session.set({ activeUserId: data.user_id })
     void usePlayer.getState().loadFavorites()
   }
+  // Phase IV: the context theme, the camera context and context-driven CRUD (context-rules §8).
+  if (content.theme) useTheme.getState().setTheme(content.theme)
   const patch: Parameters<typeof session.set>[0] = {}
+  if (content.emotion !== undefined) patch.emotion = content.emotion ?? null
+  if (content.identity) patch.identity = { face: content.identity.face, phone: content.identity.phone }
+  if (content.refresh) bumpDataVersion()
+  if (content.toast) {
+    const { undo, text, emoji } = content.toast
+    const userId = data.user_id ?? session.activeUserId ?? 'guest'
+    useUi.getState().showToast({
+      emoji: emoji ?? TRIGGER_EMOJI[data.trigger?.kind ?? 'manual'] ?? 'ℹ️', text,
+      small: undo ? '✊ Undo · 3s' : undefined,
+      undo: undo ? () => void (undo.op === 'add_song'
+        ? api.addSongToPlaylist(userId, undo.playlist_id, undo.song_id)
+        : api.removeSongFromPlaylist(userId, undo.playlist_id, undo.song_id)).then(bumpDataVersion) : undefined,
+    })
+  }
   if (content.greeting !== undefined) patch.greeting = content.greeting
   if (content.suggested !== undefined) patch.suggested = content.suggested
   if ('overlay' in content) patch.overlay = content.overlay ?? null
@@ -157,6 +182,10 @@ export function useInputController() {
     sendUiState()
   }, [pathname])
 
+  useEffect(() => usePlayer.subscribe((p, prev) => {
+    if (p.playing !== prev.playing || p.queue[p.index]?.id !== prev.queue[prev.index]?.id || p.contextId !== prev.contextId) sendUiState()
+  }), [])
+
   useEffect(() => {
     const session = () => useSession.getState()
     const offs = [
@@ -175,6 +204,20 @@ export function useInputController() {
       inputBus.subscribe('user_lost', ({ data }) => {
         const { [data.user_id]: _gone, ...rest } = session().nearby
         session().set({ nearby: rest })
+      }),
+      // Phase IV camera messages: feedback on the tracking card only (the UI acts on load_content).
+      inputBus.subscribe('face_identified', ({ data }) => session().set({
+        face: { userId: data.user_id, gender: data.gender ?? null, ageBand: data.age_band ?? null, estimated: !!data.estimated },
+      })),
+      inputBus.subscribe('face_lost', () => session().set({ face: null })),
+      inputBus.subscribe('emotion_changed', ({ data }) => session().set({ emotion: data.emotion })),
+      inputBus.subscribe('object_detected', ({ data }) => session().set({ objects: { ...session().objects, [data.track_id]: data.label } })),
+      inputBus.subscribe('object_lost', ({ data }) => {
+        const { [data.track_id]: _gone, ...rest } = session().objects
+        session().set({ objects: rest })
+      }),
+      inputBus.subscribe('object_gesture', ({ data }) => {
+        useUi.getState().showToast({ emoji: '📦', text: `${data.label}: ${data.gesture.replace('_', ' ')}` })
       }),
       inputBus.subscribe('load_content', ({ data }, origin: Origin) => {
         if (origin === 'ws' && !useConnection.getState().contextLive) useConnection.getState().set({ contextLive: true })
