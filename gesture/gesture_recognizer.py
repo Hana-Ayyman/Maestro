@@ -17,6 +17,11 @@ from pathlib import Path
 
 from dollarpy import Point, Recognizer, Template
 
+import sys as _sys
+_ROOT = str(Path(__file__).resolve().parent.parent)
+if _ROOT not in _sys.path:
+    _sys.path.insert(0, _ROOT)           # vision/ ($1 recognizer) lives at the repo root
+
 import templates as builtin_templates
 
 # The gesture vocabulary agreed in gestures.md. Keep the two in sync.
@@ -263,9 +268,28 @@ class CachedRecognizer(Recognizer):
         return sorted(((max((2 - d) / 2, 0.0), name) for name, d in best.items()), reverse=True)
 
 
+RECOGNIZERS = ("one_dollar", "dollarpy")
+# Score needed to accept a stroke. $1 scores are 1 - distance / half-diagonal, so they sit
+# higher than DollarPy's for the same quality of match.
+DEFAULT_MIN_SCORE = {"one_dollar": 0.80, "dollarpy": 0.40}
+
+
 class GestureClassifier:
-    def __init__(self, template_dir=None, min_score=0.40, use_builtin=True, n=32):
-        self.min_score = min_score
+    """Classifies a fingertip stroke as a Maestro-mode gesture.
+
+    Phase IV: recognizer="one_dollar" (default) uses the $1 Unistroke Recognizer in
+    vision/dollar/one_dollar.py, the same one that classifies tracked objects' paths.
+    recognizer="dollarpy" keeps the Phase II DollarPy ($P) path.
+    """
+
+    def __init__(self, template_dir=None, min_score=None, use_builtin=True, n=32, recognizer="one_dollar"):
+        if recognizer not in RECOGNIZERS:
+            raise ValueError(f"unknown recognizer {recognizer!r}; use one of {RECOGNIZERS}")
+        self.recognizer = recognizer
+        self.min_score = DEFAULT_MIN_SCORE[recognizer] if min_score is None else min_score
+        if recognizer == "one_dollar":
+            self._init_one_dollar(template_dir, use_builtin)
+            return
         self.templates = []
         if use_builtin:
             self.templates += builtin_templates.builtin()
@@ -275,10 +299,29 @@ class GestureClassifier:
             raise ValueError("No gesture templates loaded")
         self._recognizer = CachedRecognizer(self.templates, n)
 
+    def _init_one_dollar(self, template_dir, use_builtin):
+        from vision.dollar.one_dollar import OneDollar
+        from vision.dollar.templates import default_templates
+        self._one = OneDollar(default_templates() if use_builtin else {})
+        for path in sorted(Path(template_dir).glob("*.json")) if template_dir else []:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data["name"] in GESTURES:
+                name = "line" if data["name"].startswith("swipe") else data["name"]
+                self._one.add_template(name, [tuple(p) for p in data["points"]])
+        if not self._one.templates:
+            raise ValueError("No gesture templates loaded")
+        self.templates = self._one.templates
+
     def classify(self, stroke):
         points = stroke.points if isinstance(stroke, Stroke) else stroke
         if len(points) < 3 or path_length(points) == 0:
             return None
+        if self.recognizer == "one_dollar":
+            from vision.dollar.one_dollar import name_for
+            ranked = self._one.rank(points)
+            score, template = self._one.best(points)
+            runner_score, runner = next(((sc, n) for sc, n in ranked if n != template), (0.0, None))
+            return GestureMatch(name_for(template, points), score, runner, runner_score, score >= self.min_score)
         ranked = self._recognizer.rank(to_dollar_points(points))
         score, name = ranked[0]
         name = _fix_direction(name, points)

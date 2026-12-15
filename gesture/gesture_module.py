@@ -5,7 +5,8 @@ Two modes:
                         open palm, fist, thumbs, pointing. Hold a pose
                         still until its ring fills.
   Maestro mode        - draw in the air with your index fingertip
-                        (MediaPipe Hands + DollarPy): hold still until
+                        (MediaPipe Hands + the $1 recognizer; --recognizer dollarpy
+                        for Phase II's DollarPy): hold still until
                         READY, then draw the gesture (swipe, circle, check,
                         Z). A swipe ends as soon as the finger heads back,
                         so you can swipe and return in one movement.
@@ -62,7 +63,10 @@ def parse_args():
     p.add_argument("--no-socket", action="store_true", help="run without connecting to the server")
     p.add_argument("--complexity", type=int, choices=[0, 1, 2], default=0,
                    help="Pose model size (2 = slowest). Pose only gives the gesture zone and presence, so 0 is enough")
-    p.add_argument("--min-score", type=float, default=0.40, help="DollarPy score needed for an arm gesture")
+    p.add_argument("--recognizer", choices=["one_dollar", "dollarpy"], default="one_dollar",
+                   help="Maestro-mode classifier: the $1 recognizer (Phase IV, default) or DollarPy ($P)")
+    p.add_argument("--min-score", type=float, default=None,
+                   help="score needed to accept an air gesture (default 0.80 for $1, 0.40 for DollarPy)")
     p.add_argument("--templates", default=str(Path(__file__).resolve().parent / "recorded_templates"),
                    help="folder of recorded arm templates")
     p.add_argument("--no-builtin", action="store_true", help="use only recorded arm templates")
@@ -131,9 +135,10 @@ def main():
     args = parse_args()
     tracker = SkeletonTracker(args.hand, args.complexity)
     segmenter = GestureSegmenter()
-    arm_classifier = GestureClassifier(f"{args.templates}/maestro", args.min_score, use_builtin=not args.no_builtin)
+    arm_classifier = GestureClassifier(f"{args.templates}/maestro", args.min_score, use_builtin=not args.no_builtin,
+                                       recognizer=args.recognizer)
     poses = StaticPoseDetector()
-    print(f"Loaded {len(arm_classifier.templates)} arm gesture templates")
+    print(f"Loaded {len(arm_classifier.templates)} air gesture templates ({args.recognizer})")
 
     state = {"mode": args.mode, "requested": None, "server": ""}
 
