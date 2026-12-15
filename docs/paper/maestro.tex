@@ -1,0 +1,387 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+
+% Starts a new, centred row of authors.
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
+\begin{document}
+
+\title{Maestro: A Touch-Free, Context-Aware Music Player Driven by Gestures, Vision and Bluetooth Identity}
+
+\author{
+\IEEEauthorblockN{Adel Ahmed}
+\IEEEauthorblockA{\textit{Faculty of Computer Science}\\
+\textit{MSA University}\\
+Giza, Egypt\\
+adelsobhywork@gmail.com}
+\and
+\IEEEauthorblockN{Hana Ayman}
+\IEEEauthorblockA{\textit{Faculty of Computer Science}\\
+\textit{MSA University}\\
+Giza, Egypt\\
+hana.ayman2@msa.edu.eg}
+\and
+\IEEEauthorblockN{Mazen Ismail}
+\IEEEauthorblockA{\textit{Faculty of Computer Science}\\
+\textit{MSA University}\\
+Giza, Egypt\\
+mazen.ismail@msa.edu.eg}
+\linebreakand
+\IEEEauthorblockN{Marwan Ismail}
+\IEEEauthorblockA{\textit{Faculty of Computer Science}\\
+\textit{MSA University}\\
+Giza, Egypt\\
+marwan.ismail@msa.edu.eg}
+\and
+\IEEEauthorblockN{Ahmed Elnaggar}
+\IEEEauthorblockA{\textit{Faculty of Computer Science}\\
+\textit{MSA University}\\
+Giza, Egypt\\
+ahmed.hamed9@msa.edu.eg}
+}
+
+\maketitle
+
+\begin{abstract}
+Maestro is a music player for people whose hands are dirty, busy or hard to use, for example while cooking or because of arthritis. It runs on an ordinary laptop and needs no touch. The webcam image goes through MediaPipe skeleton tracking. In the default mode, the user holds one of eight hand poses, which we classify by the fingers that are extended. In an optional ``conducting'' mode, the user draws one of seven shapes in the air with a fingertip, and a \$1 template recognizer classifies it. The listener is signed in by face (YuNet and SFace) or by a registered phone via Bluetooth Low Energy. A rule engine combines identity, presence, facial expression (FER+), objects in view (YOLO11n with ByteTrack), gaze and the time of day to choose what the interface shows, how it is coloured, and which playlist changes are made via a REST backend. On synthetic test data, the pose classifier was correct for 898 of 900 hands (99.8\%) and the stroke recognizer for 272 of 280 strokes (97.1\%); all 228 automated tests pass. A heuristic evaluation found 13 usability problems. The two most severe were caused by context inference and 9 of the 13 have been fixed. We have designed, but not yet run, a ten-participant experiment comparing hand, air-gesture and gaze input.
+\end{abstract}
+
+\begin{IEEEkeywords}
+gesture recognition, touch-free interaction, context awareness, face identification, gaze interaction, heuristic evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+People often change the music while their hands are doing something else. Someone kneading dough can't tap a screen without washing first, and someone lifting weights may have the phone on the other side of the room. Voice control avoids touch, but it works very badly next to an extractor fan or running water. Users with arthritis have a related problem: small touch targets and pinch gestures require fine finger control.
+
+Mid-air gestures don't need any contact at all, and they don't require a quiet room. Earlier gesture products, however, relied on extra sensors, could not tell who was gesturing, and offered only a few fixed gestures. Current on-device models can find hand, body, face and iris landmarks in a normal webcam image in real time~\cite{lugaresi2019mediapipe,zhang2020hands}, and small detectors can recognise faces and common objects on a laptop CPU. The same camera can therefore control the player and also report who is in front of it.
+
+We built Maestro in several phases of the HCI course. The first phase covered user research and interface design; the second, a gesture-controlled prototype with Bluetooth sign-in; the later phases added computer-vision context, adaptive themes and evaluation. This paper describes the complete system.
+
+\subsection{Objectives}
+We aimed to:
+\begin{enumerate}
+\item support the core playback tasks (play, pause, skip, volume, like, navigation and playlist editing) without physical contact, using only a laptop webcam;
+\item make gestures reliable and easy enough for long sessions and for users with limited dexterity;
+\item sign the listener in without any explicit action;
+\item adapt content, appearance and stored data to the situation, with every automatic change reversible; and
+\item evaluate the interface by inspection and prepare a controlled comparison of input methods.
+\end{enumerate}
+
+\subsection{Contributions}
+The paper presents a gesture design with two modes that share one set of actions: a rule-based pose classifier and a stroke recognizer. It describes how users are signed in by face or phone without a bystander being able to take over, and a context engine, small enough to test offline, that maps eleven signals to content, theme and playlist edits. It also compares the \$P and \$1 recognizers on identical data and reports a heuristic evaluation in which context inference caused the most serious problems.
+
+\section{Related Work}
+
+\subsection{Existing products}
+Music systems that know who is listening, such as streaming apps and smart speakers with voice profiles, are controlled by touch or speech. Gesture systems such as in-car camera controls, motion-controlled televisions, the Kinect and infrared hand trackers usually need extra hardware and do not identify the user. A number of them have been discontinued. Table~\ref{tab:products} compares them with Maestro using their publicly described features; we didn't test them ourselves.
+
+\begin{table}[t]
+\caption{Comparison of Maestro with existing systems}
+\label{tab:products}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+System & No extra HW & Knows user & Gestures & Adapts \\
+\midrule
+Phone streaming app & \checkmark & \checkmark & -- & partial \\
+Smart speaker (voice) & -- & \checkmark & -- & partial \\
+In-car gesture control & -- & -- & \checkmark & -- \\
+Kinect & -- & partial & \checkmark & -- \\
+IR hand tracker & -- & -- & \checkmark & -- \\
+Smartwatch pinch & -- & \checkmark & one & -- \\
+\textbf{Maestro} & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tracking and recognition}
+MediaPipe is a framework for on-device perception pipelines~\cite{lugaresi2019mediapipe}. Its hand model predicts 21 three-dimensional landmarks per hand~\cite{zhang2020hands}, BlazePose predicts 33 body landmarks~\cite{bazarevsky2020blazepose}, and the face mesh and iris models locate the eyes well enough for webcam gaze estimation~\cite{kartynnik2019facemesh,ablavatski2020iris}. Google has also trained a gesture classifier on the hand landmarks~\cite{sung2021gesture}. For drawn gestures, Wobbrock \textit{et al.} showed that a short template matcher, the \$1 recognizer, can recognise single strokes accurately without any training data~\cite{wobbrock2007one}. The \$P recognizer compares gestures as unordered point clouds, so the order and direction of drawing don't matter~\cite{vatavu2012p}.
+
+YOLO detects objects in a single pass over the image~\cite{redmon2016yolo}, and ByteTrack keeps object identities stable between frames by also matching low-confidence detections~\cite{zhang2022bytetrack}. YuNet is a very fast face detector~\cite{wu2023yunet}, SFace produces face embeddings for recognition~\cite{zhong2021sface}, FER+ is a facial expression dataset with crowd-sourced labels~\cite{barsoum2016ferplus}, and Levi and Hassner estimate age and gender from a face image~\cite{levi2015age}.
+
+\subsection{Mid-air and gaze interaction}
+In gesture elicitation studies, users propose a gesture for each command, and the proposals that most people agree on are kept~\cite{vogiatzidakis2018elicitation}. Such studies have been run for in-vehicle media players~\cite{zhang2022invehicle} and for television, where freehand text entry turned out to be slow~\cite{ren2013text}. Mid-air interfaces also suffer from the ``Midas touch'' problem, where ordinary movements are taken as commands~\cite{wu2015midas}. Holding the arm up causes fatigue that grows with time and height~\cite{jang2017fatigue}, and long sessions are only comfortable when the arm can rest~\cite{hansberger2017gorilla}. Gaze input has the same Midas problem; Jacob introduced dwell time to deal with it~\cite{jacob1990gaze}. Noisy gaze estimates are often smoothed with the One Euro filter~\cite{casiez2012oneeuro}.
+
+\subsection{Context and evaluation}
+Dey defines context as any information that characterises the situation of an entity relevant to an interaction, and lists identity, activity, location and time as its main types~\cite{dey2001context}. Bluetooth signal strength gives only a rough estimate of distance~\cite{su2021proximity}, and phones that randomise their addresses can still be tracked via what they advertise~\cite{becker2019tracking}. For evaluation, we used Nielsen's heuristic evaluation~\cite{nielsen1994heuristic} and the System Usability Scale (SUS), which scores usability from 0 to 100 and has published reference values~\cite{brooke1996sus,bangor2008sus}.
+
+\section{Methodology}
+
+\subsection{Design process}
+Two personas informed the design. Nour, 24, cooks with flour on her hands about one metre from her laptop. Karim, 61, has arthritis and is sitting about 1.5\,m from the screen. A PACT analysis (people, activities, contexts, technologies) of the two gave three requirements. Input has to work without contact and in noise. Gestures must not require fine finger control. In a shared room, no-one should be able to take control by accident.
+
+Our first online survey asked prospective users about these situations and about concerns that might stop them using such an app: misrecognition, fatigue, privacy and feeling self-conscious. Because those answers were about an imagined product, we designed a second survey of 15 questions, including SUS, to be filled in after a five-minute trial with an observer present. We also wrote two scenarios, an evening cooking session and the next morning's breakfast, which together use every rule and serve as the script for the demonstration.
+
+\subsection{System architecture}
+Maestro runs as seven processes (Fig.~\ref{fig:arch}) that all connect to one TCP server on the laptop. Each message is a single line of JSON with the fields \texttt{type}, \texttt{source}, \texttt{ts} and \texttt{data}, so the Python modules and the browser all read the same format. A client that loses the server reconnects every two seconds, which means the processes can start in any order. The server also propagates its current state to any client that joins in late.
+
+Only one process opens the webcam. It runs the gesture recognizers and, on a second thread, the vision stages for objects, faces, expressions, gaze and the AR record; each stage can be turned off individually. A FastAPI service with an SQLite database stores users, playlists, experiment trials and gaze samples. If the service is down, the interface uses built-in data and tells the user that their changes won't be saved. Browsers can't open raw TCP connections, so a small bridge passes messages to the interface via WebSocket.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 5mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=8mm, text width=19mm},
+  hub/.style={box, fill=gray!15, text width=20mm},
+  arr/.style={-{Latex[length=1.6mm]}, thin},
+  lbl/.style={font=\tiny, align=center}]
+\node[hub] (srv) {Socket server\\TCP, JSON lines};
+\node[box, above left=of srv] (ges) {Camera process\\gestures, YOLO,\\face, emotion, gaze};
+\node[box, above right=of srv] (bt) {Bluetooth module\\BLE scanner};
+\node[box, below left=of srv] (ctx) {Context engine\\rules R1--R16};
+\node[box, below right=of srv] (br) {UI bridge\\TCP $\leftrightarrow$ WebSocket};
+\node[box, below=of ctx] (bk) {Backend\\FastAPI + SQLite};
+\node[box, below=of br] (ui) {Web interface\\React};
+\node[box, above=of ges, text width=14mm] (cam) {Webcam};
+\node[box, above=of bt, text width=14mm] (ph) {Phones};
+\draw[arr] (cam) -- (ges);
+\draw[arr] (ph) -- (bt);
+\draw[arr] (ges) -- (srv);
+\draw[arr] (bt) -- (srv);
+\draw[arr, transform canvas={xshift=-1mm, yshift=1mm}] (srv) -- (ctx);
+\draw[arr, transform canvas={xshift=1mm, yshift=-1mm}] (ctx) -- (srv);
+\draw[arr, transform canvas={xshift=1mm, yshift=1mm}] (srv) -- (br);
+\draw[arr, transform canvas={xshift=-1mm, yshift=-1mm}] (br) -- (srv);
+\draw[arr, <->] (br) -- (ui);
+\draw[arr, <->] (ctx) -- node[lbl, left] {CRUD} (bk);
+\draw[arr, <->] (ui) -- node[lbl, above] {REST} (bk);
+\end{tikzpicture}
+\caption{Maestro's architecture. Every process connects to one socket server. The context engine decides what each signal does and edits stored data through the backend; the interface carries out its decisions.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Hand mode}
+Hand mode is the default. We decide for each finger whether it is extended. The index, middle, ring and little fingers count as extended when the distance from the wrist to the fingertip is more than 1.1 times the distance from the wrist to the finger's middle joint. A curled finger folds back towards the palm and fails this test. The thumb counts as extended when its tip is more than 0.55 palm lengths away from where it rests in a fist. All of these compare distances inside the same hand in 3D, so they don't depend on hand size, distance from the camera, or indeed which hand is used, and they require no templates at all.
+
+Each pose is a combination of extended fingers. All four fingers out is an open palm, none is a fist, and only the thumb or only the index finger gives a thumb or pointing pose. For those, the direction from the base of the finger to its tip is rounded to up, down, left or right ($\pm45^\circ$). That gives the eight command poses in Table~\ref{tab:gestures}. A ninth sign, index and little finger raised, switches mode when held for 1.5\,s.
+
+To limit accidental commands, a pose fires only after it has been held still for 0.5\,s, and it never fires while the hand is moving. The fist needs a full second, because hands often close briefly while changing between other poses. Misreadings shorter than 0.25\,s are ignored. A direction pose repeats every 0.8\,s while it's being held, much like holding down an arrow key.
+
+Our initial version matched poses against \$P templates. On a real webcam it recognised only the open palm reliably, because a point cloud has no information about which point belongs to which finger. That failure is why we've switched to rules.
+
+\subsection{Maestro mode}
+In the optional Maestro mode, the user draws shapes in the air with the tip of the index finger. BlazePose finds the shoulders, and the gesture zone ends 0.8 shoulder widths below the point between them. The fingertip is tracked through three states. It is \emph{out} when it is below the zone or not visible, \emph{arming} once it has entered the zone, and ready to draw after 0.25\,s of holding still, which the interface shows with a READY cue. A stroke ends after 0.2\,s without movement, and a swipe also ends as soon as the finger turns back. Leaving the zone cancels the stroke, so lifting or lowering the arm is never read as a command.
+
+We first classified strokes with \$P, using the DollarPy library and an acceptance score of 0.40. The current version uses our own implementation of \$1~\cite{wobbrock2007one}. It resamples the stroke to 64 points, rotates it to its indicative angle, scales it, and searches rotations within $\pm45^\circ$ for the best template match, which requires a score of at least 0.80. \$1 handles nearly straight strokes poorly, so a stroke counts as a line when its endpoints are at least 85\% of its path length apart or when its points form a very thin cloud. The direction of a line comes from the overall movement. The same recognizer also classifies the paths of tracked objects (Section~\ref{sec:vision}).
+
+\begin{table}[t]
+\caption{Gesture pairs and their meaning by screen}
+\label{tab:gestures}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Hand pose & Air stroke & Now Playing & Browse screens \\
+\midrule
+Open palm & Circle & Play/pause & Play/pause \\
+Thumb right & Swipe right & Next track & Highlight right \\
+Thumb left & Swipe left & Previous track & Highlight left \\
+Point up & Swipe up & Volume up & Highlight up \\
+Point down & Swipe down & Volume down & Highlight down \\
+Thumb up & Check mark & Like & Select \\
+Thumb down & -- & Unlike & Unlike item \\
+Fist & Z & Back / undo & Back / undo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each hand pose has an air stroke with the same meaning (Table~\ref{tab:gestures}), so a user can do every core task in either mode. Earlier versions used a swipe to skip and a pinch to adjust volume. We replaced them with thumb directions and pointing, partly because the persona analysis showed the pinch would be hard for someone with arthritis.
+
+\subsection{Identity}
+A registered phone advertises a short Bluetooth Low Energy name such as \texttt{MAESTRO-U2}. A phone that has been paired once with the laptop can also be found over classic Bluetooth, with no app. We match on the name and not the hardware address, as phones will change their address for privacy. The module will ignore phones that aren't registered. It also drops readings weaker than $-80$\,dBm, which is roughly the edge of a room, smooths signal strength with a running median, and treats the phone as lost after 20 seconds with no reading.
+
+For faces, YuNet finds the face and SFace turns it into an embedding, which is compared with enrolled users by cosine similarity (threshold 0.363). A match has to hold for 1\,s before it's reported, and it's dropped after 3\,s without the face. When several faces are visible, the largest one is used. Users enrol their face from a setup screen in the app. For a face that matches nobody, the module reports an estimated gender and age band instead.
+
+\subsection{Objects, expression, gaze and AR}
+\label{sec:vision}
+YOLO11n runs on the CPU on every second frame and looks for cups, bottles and phones. ByteTrack gives each detected object an ID that persists across frames. The path of a tracked object goes through the same \$1 recognizer, so drawing a circle with a bottle pauses the music. FER+ classifies the facial expression into one of eight classes. The result is smoothed with an exponential average (half-life 1.5\,s), and a new expression must last 2\,s before it is reported.
+
+For gaze, a nine-point calibration fits a degree-2 ridge regression from iris and face-mesh features to screen coordinates. The estimate is smoothed with the One Euro filter~\cite{casiez2012oneeuro} and sent 15 times per second. The AR feature draws a 3D vinyl record above a detected cup or bottle with a pinhole camera model, estimating depth from the object's width. The record spins while music plays and shows the song title on its label.
+
+\subsection{Context engine}
+Using Dey's categories~\cite{dey2001context}, the engine reads identity (phones and faces), activity (presence at the camera, the current screen, expression, objects and gaze), the gesture mode and the time of day. It is a plain class: it takes one message and returns its decisions, with no networking code of its own, so we can test every rule offline. The sixteen rule groups fall into five kinds.
+
+Identity rules (R1--R6, R10, R11) sign in the first phone or face found. When a second registered user arrives, the screen stays the same and a prompt appears; control switches only if the current user confirms with a thumbs-up within 5 seconds. An unknown face gets a guest profile, and the guest's data is deleted 20\,s after they leave. The presence rule (R7) dims the screen when nobody has been in front of the camera for 10\,s and pauses playback after 60\,s.
+
+Situation rules (R8, R12--R16) react to the rest. The time of day sets the greeting and the suggested playlist. A cup opens a focus playlist and a bottle a workout playlist, and a phone held up for 2\,s pauses playback, on the assumption that a call is coming in. An expression adds a colour tint and suggests a matching playlist, though no more than once every 10 seconds. Looking at an item for 0.8\,s moves the highlight there, and items on the home screen are ordered by how long the user has looked at them. Seniors get text and targets 25\% larger.
+
+Data rules change stored playlists. If the user smiles at a song for 5\,s, the engine creates a ``Happy Moments'' playlist and adds the song. When the time of day moves into a new band, the engine will rename the user's mix and refill it. When the user skips a song shortly after an angry expression, it offers to remove the song from the playlist, and the user will have to confirm. The last rule (R9) handles mode changes: it updates the mode badge, the hint strip and the help page without changing the screen.
+
+Every decision also sets a theme with four parts. The time of day picks the base colours, the profile's gender (or the estimated gender for a guest) picks the accent, the object in view or the expression picks a tint, and the age band sets the scale. Gesture feedback always uses the same purple, whatever the theme. The meaning of a gesture depends on the screen (Table~\ref{tab:gestures}). While an undo notice is showing, the back gesture undoes the last change, which gives the user 3\,s to reverse any change to their data.
+
+\subsection{Interface}
+The React interface has the eight screens from our design (profile chooser, home, now playing, search, library, playlist, add-to-playlist and help). It also has pages for renaming playlists, enrolling faces, calibrating gaze, viewing gaze heatmaps and running the experiment. Targets are at least 150\,px and body text at least 20\,px, so both can be read from 1.5\,m. Our target was feedback within 100\,ms. To meet it, a tracking card shows each detected gesture as soon as it arrives, along with the camera preview and identity badges, without waiting for the context engine. A built-in simulator sends the same messages as the hardware modules, so the interface can be demonstrated without a camera.
+
+\subsection{Evaluation method}
+We evaluated Maestro in four ways.
+
+For offline recognition, we generated 100 synthetic hands for each of the nine poses, with rotations up to $\pm40^\circ$, both hands, scales from 0.4 to 1.6, jitter and depth noise. For Maestro mode we generated 40 noisy strokes for each of the seven gestures and 80 random motions, all from a fixed seed, and classified the same set with both \$P and \$1.
+
+Every module has unit tests, which we run together with pytest. The vision stages were tested on photographs and a video clip, and we ran the whole system end to end, with every process live, on a video clip.
+
+For the heuristic evaluation, we went through the running app, including all themes and the vision features, against Nielsen's ten heuristics~\cite{nielsen1994heuristic}. Each problem was rated on his 0--4 severity scale.
+
+We also designed a within-subjects experiment that compares three input methods: hand poses, air strokes, and gaze dwell with a thumbs-up to select. Ten participants will do four tasks with each method: play a named playlist, set the volume to about 30\%, add a song to a playlist, and delete a playlist and then undo it. The order of methods follows a Latin square, each method starts with two minutes of practice, and each task has a 120\,s limit. The experiment page records task time, errors and SUS automatically. The analysis is a one-way repeated-measures ANOVA ($\alpha=.05$) with Shapiro--Wilk and Mauchly checks, Greenhouse--Geisser correction and Bonferroni-corrected pairwise tests, and a Friedman test if normality fails.
+
+\section{Results}
+
+\subsection{Gesture recognition}
+The pose classifier was right for 898 of the 900 synthetic hands (99.8\%, Table~\ref{tab:poses}). Both mistakes were thumbs pointing almost exactly at the $45^\circ$ boundary between two directions.
+
+\begin{table}[t]
+\caption{Static pose classification on 900 synthetic hands}
+\label{tab:poses}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Pose & Correct & Confused with \\
+\midrule
+Open palm, fist, mode switch & 300/300 & -- \\
+Thumb up, thumb left & 200/200 & -- \\
+Point up, point down & 200/200 & -- \\
+Thumb right & 99/100 & thumb down (1) \\
+Thumb down & 99/100 & thumb left (1) \\
+\midrule
+\textbf{Total} & \textbf{898/900} & \textbf{99.8\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:strokes} compares the two stroke recognizers on the same strokes. \$1 classified more of them correctly (272 of 280, or 97.1\%, against 268 of 280, or 95.7\%), and it recognised every check mark and Z, the two shapes \$P struggled with. Its errors were of a different kind, though. \$P rejected all 12 strokes it could not match, so it never triggered a wrong command. \$1 classified 5 slightly curved swipes as check marks, and it accepted 11 of the 80 random motions (13.8\%), where \$P accepted 5 (6.3\%).
+
+\begin{table}[t]
+\caption{Air-stroke recognition on 280 noisy strokes: \$P vs.\ \$1}
+\label{tab:strokes}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{\$P (score 0.40)} & \multicolumn{2}{c}{\$1 (score 0.80)} \\
+Gesture & Correct & Wrong & Correct & Wrong \\
+\midrule
+Swipes (4 $\times$ 40) & 160/160 & 0 & 152/160 & 5 \\
+Circle & 40/40 & 0 & 40/40 & 0 \\
+Check & 32/40 & 0 & 40/40 & 0 \\
+Z & 36/40 & 0 & 40/40 & 0 \\
+\midrule
+\textbf{Total} & \textbf{268/280} & \textbf{0} & \textbf{272/280} & \textbf{5} \\
+Rejected & \multicolumn{2}{c}{12} & \multicolumn{2}{c}{3} \\
+Random accepted & \multicolumn{2}{c}{5/80 (6.3\%)} & \multicolumn{2}{c}{11/80 (13.8\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{System tests and end-to-end run}
+All 228 automated tests pass. They cover the socket server, the backend, the context engine with its theme and data rules, the gesture recognizers, the Bluetooth module, each vision stage and the statistics script. Some vision tests run the real models: YOLO on a photograph of a kitchen, checking that track IDs don't switch when the frame shifts, and FER+, YuNet and SFace on face images. In the end-to-end run, a cup in the video produced an object message, the context engine opened the focus playlist with the cup tint and the user's theme, and the interface showed it. The run also turned up one bug: a profile picked in the interface kept the neutral accent colour. We fixed it and added a test.
+
+\subsection{Heuristic evaluation}
+We found 13 problems (Table~\ref{tab:heuristic}). Both severity-3 problems came from the new context features. In the first, skipping a song shortly after an angry expression deleted it from the playlist without asking, so data was lost because of a guessed emotion. In the second, the light afternoon theme showed part of the help text in white on a white panel. We fixed both: the deletion now asks for confirmation, and all theme colours are now defined in one file. We also fixed 6 of the 8 severity-2 problems. In one of them, a thumbs-up meant to answer a dialog would have liked the current song instead. Others were the lack of any warning that changes are not saved when the backend is down, and no sign of whether gaze tracking was working. Four problems are still open; the most important is that users cannot switch off camera-based context.
+
+\begin{table}[t]
+\caption{Heuristic evaluation findings by severity}
+\label{tab:heuristic}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Severity & Found & Fixed & Main heuristics \\
+\midrule
+3 (major) & 2 & 2 & Error prevention, consistency \\
+2 (minor) & 8 & 6 & Visibility of status, help \\
+1 (cosmetic) & 3 & 1 & Recognition, minimalism \\
+\midrule
+\textbf{Total} & \textbf{13} & \textbf{9} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Scenario walkthrough}
+Between them, the two scenarios use every rule. In the evening one, Nour's phone signs her in. She plays, likes and skips songs with hand poses. When her brother comes in, a prompt appears and then fades. She uses Maestro mode until her arm gets tired, and when she walks away from the camera the screen dims and the music later pauses. The next morning her face signs her in, and the interface appears in the morning colours with her own accent. Putting down her coffee cup opens the focus playlist and shows the AR record above the cup, and a circle drawn with the cup pauses the music. Smiling at a song creates ``Happy Moments''. A frown followed by a skip brings up a removal prompt, which she confirms. She opens a tile by looking at it and giving a thumbs-up. Her grandfather, who isn't registered, gets a guest profile with larger text, which is deleted when he leaves. Walking through the scenarios also showed which tasks take the most effort. Adding a song to a playlist takes about ten gestures, and typing two letters into search takes several highlight moves per letter.
+
+\subsection{User studies}
+We checked the experiment page, the logging and the analysis script with test sessions, and checked the script on synthetic data that is clearly labelled as fake. The ten experiment sessions and the hands-on survey have not been run yet, so this paper has no participant results.
+
+\section{Discussion and Key Findings}
+\label{sec:discussion}
+
+The pose rules worked better than the templates. They reached 99.8\% offline, fixed the template version's failure on a real webcam, and are easy to explain. The interface shows which fingers the system thinks are extended, so a user can see why a pose wasn't recognised and correct it.
+
+Choosing a stroke recognizer meant trading missed strokes against wrong commands. \$1 recognised more shapes but misread more curved swipes and random movements. In a music player, a missed gesture just has to be repeated, while a wrong one changes something the user didn't ask for. With \$1, the score threshold, the gesture zone and the READY state are what keep wrong commands rare. Our random motions did not have to pass the zone and READY checks, so the 13.8\% figure probably overstates the real rate, but we have not measured that.
+
+The most serious usability problem came from the system acting on a guess. Deleting a song because of an inferred angry expression went too far. We kept the rule but turned it into a suggestion that the user would have to confirm. Our working principle is now that context can suggest content and change the look of the interface, but anything that deletes data needs a confirmation.
+
+Each new sensor also required its own status display. Without one, users can't tell whether the system has missed them or simply doesn't support what they tried. The identity badges, the gaze status tag, the badge explaining the current theme and the unsaved-changes warning each fixed a problem of this kind.
+
+The two gesture modes are different in terms of effort. Hand poses can be made with the elbow resting, which suits long sessions and users like Karim. Maestro mode needs a raised arm, which is known to cause fatigue~\cite{jang2017fatigue,hansberger2017gorilla}, so we made it optional. Gaze gives a third way to select items that needs almost no arm movement.
+
+Signing in by face or phone saves a step, but a phone in range shows whose phone it is, not who is gesturing, and gesture messages carry no user. The confirmation prompt stops a newcomer from taking over, yet it still trusts whoever gives the thumbs-up.
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+All recognition figures come from synthetic data or recorded media. A live webcam adds blur, changing light and occlusion. We have not yet tested the vision stages, Bluetooth with real phones, or gaze calibration live. Without participant data we can't claim that Maestro is faster or easier than touch or voice, or say which of the three input methods works best. The planned sample of ten is also small and will probably be young and comfortable with technology. So far the heuristic evaluation is a single AI-assisted pass that the team reviewed, whereas Nielsen recommends three to five independent evaluators.
+
+Some design issues remain. Accidental commands are less likely but still possible: pointing at a recipe on the wall raises the volume, and \$1 accepts some random motion. The Bluetooth name identifies its owner to anyone nearby with a scanner~\cite{becker2019tracking}. Face images, expressions and estimated demographics are sensitive. Estimates of gender and age are often wrong, and colouring the interface by gender can reinforce stereotypes or misgender people. The profile setting should therefore override the estimate, and the feature should be optional. Users also can't turn off camera context, and the socket server is a single point of failure.
+
+Next, we will run the ten sessions and the hands-on survey and report the ANOVA and SUS results. Two more evaluators will complete the heuristic evaluation. We plan a gesture elicitation check with older users~\cite{vogiatzidakis2018elicitation}, a lock pose, and a switch for camera context. We also want to replace the fixed Bluetooth name with a rotating identifier and to base suggestions on each user's listening history instead of fixed rules.
+
+\section{Conclusion}
+Maestro is a touch-free, context-aware music player that runs on a laptop with its webcam and the user's phone. Hand poses and air strokes give two ways to control it with the same actions. Face and phone recognition remove the sign-in step, and a rule engine changes content, colours and stored playlists depending on who's there and what they're doing. Offline, pose recognition reached 99.8\% and stroke recognition 97.1\%, and all 228 tests pass. The heuristic evaluation showed that the riskiest behaviour is the system acting on its own inferences. The planned experiment will show whether these results hold up with real users.
+
+\begin{thebibliography}{00}
+\bibitem{lugaresi2019mediapipe} C. Lugaresi \textit{et al.}, ``MediaPipe: A framework for building perception pipelines,'' arXiv:1906.08172, 2019.
+\bibitem{zhang2020hands} F. Zhang \textit{et al.}, ``MediaPipe Hands: On-device real-time hand tracking,'' arXiv:2006.10214, 2020.
+\bibitem{bazarevsky2020blazepose} V. Bazarevsky, I. Grishchenko, K. Raveendran, T. Zhu, F. Zhang, and M. Grundmann, ``BlazePose: On-device real-time body pose tracking,'' arXiv:2006.10204, 2020.
+\bibitem{kartynnik2019facemesh} Y. Kartynnik, A. Ablavatski, I. Grishchenko, and M. Grundmann, ``Real-time facial surface geometry from monocular video on mobile GPUs,'' arXiv:1907.06724, 2019.
+\bibitem{ablavatski2020iris} A. Ablavatski, A. Vakunov, I. Grishchenko, K. Raveendran, and M. Zhdanovich, ``Real-time pupil tracking from monocular video for digital puppetry,'' arXiv:2006.11341, 2020.
+\bibitem{sung2021gesture} G. Sung \textit{et al.}, ``On-device real-time hand gesture recognition,'' arXiv:2111.00038, 2021.
+\bibitem{wobbrock2007one} J. O. Wobbrock, A. D. Wilson, and Y. Li, ``Gestures without libraries, toolkits or training: A \$1 recognizer for user interface prototypes,'' in \textit{Proc. ACM UIST}, 2007, doi: 10.1145/1294211.1294238.
+\bibitem{vatavu2012p} R.-D. Vatavu, L. Anthony, and J. O. Wobbrock, ``Gestures as point clouds: A \$P recognizer for user interface prototypes,'' in \textit{Proc. ACM ICMI}, 2012, doi: 10.1145/2388676.2388732.
+\bibitem{redmon2016yolo} J. Redmon, S. Divvala, R. Girshick, and A. Farhadi, ``You only look once: Unified, real-time object detection,'' in \textit{Proc. IEEE CVPR}, 2016.
+\bibitem{zhang2022bytetrack} Y. Zhang \textit{et al.}, ``ByteTrack: Multi-object tracking by associating every detection box,'' in \textit{Proc. ECCV}, 2022.
+\bibitem{wu2023yunet} W. Wu, H. Peng, and S. Yu, ``YuNet: A tiny millisecond-level face detector,'' \textit{Mach. Intell. Res.}, vol. 20, 2023.
+\bibitem{zhong2021sface} Y. Zhong, W. Deng, J. Hu, D. Zhao, X. Li, and D. Wen, ``SFace: Sigmoid-constrained hypersphere loss for robust face recognition,'' \textit{IEEE Trans. Image Process.}, vol. 30, 2021.
+\bibitem{barsoum2016ferplus} E. Barsoum, C. Zhang, C. Canton Ferrer, and Z. Zhang, ``Training deep networks for facial expression recognition with crowd-sourced label distribution,'' in \textit{Proc. ACM ICMI}, 2016.
+\bibitem{levi2015age} G. Levi and T. Hassner, ``Age and gender classification using convolutional neural networks,'' in \textit{Proc. IEEE CVPR Workshops}, 2015.
+\bibitem{vogiatzidakis2018elicitation} P. Vogiatzidakis and P. Koutsabasis, ``Gesture elicitation studies for mid-air interaction: A review,'' \textit{Multimodal Technol. Interact.}, vol. 2, no. 4, p. 65, 2018, doi: 10.3390/mti2040065.
+\bibitem{zhang2022invehicle} N. Zhang \textit{et al.}, ``Mid-air gestures for in-vehicle media player: Elicitation, segmentation, recognition, and eye-tracking testing,'' \textit{SN Appl. Sci.}, 2022, doi: 10.1007/s42452-022-04992-3.
+\bibitem{ren2013text} G. Ren and E. O'Neill, ``Freehand gestural text entry for interactive TV,'' in \textit{Proc. EuroITV}, 2013, doi: 10.1145/2465958.2465966.
+\bibitem{wu2015midas} H. Wu and J. Wang, ``A visual attention-based method to address the midas touch problem existing in gesture-based interaction,'' \textit{Vis. Comput.}, 2015, doi: 10.1007/s00371-014-1060-0.
+\bibitem{jang2017fatigue} S. Jang, W. Stuerzlinger, S. Ambike, and K. Ramani, ``Modeling cumulative arm fatigue in mid-air interaction based on perceived exertion and kinetics of arm motion,'' in \textit{Proc. ACM CHI}, 2017, doi: 10.1145/3025453.3025523.
+\bibitem{hansberger2017gorilla} J. T. Hansberger \textit{et al.}, ``Dispelling the gorilla arm syndrome: The viability of prolonged gesture interactions,'' in \textit{Virtual, Augmented and Mixed Reality}, LNCS, vol. 10280. Cham, Switzerland: Springer, 2017, doi: 10.1007/978-3-319-57987-0\_41.
+\bibitem{jacob1990gaze} R. J. K. Jacob, ``What you look at is what you get: Eye movement-based interaction techniques,'' in \textit{Proc. ACM CHI}, 1990.
+\bibitem{casiez2012oneeuro} G. Casiez, N. Roussel, and D. Vogel, ``1\texteuro{} filter: A simple speed-based low-pass filter for noisy input in interactive systems,'' in \textit{Proc. ACM CHI}, 2012.
+\bibitem{dey2001context} A. K. Dey, ``Understanding and using context,'' \textit{Pers. Ubiquitous Comput.}, vol. 5, no. 1, 2001, doi: 10.1007/s007790170019.
+\bibitem{su2021proximity} Z. Su, K. Pahlavan, and E. Agu, ``Performance evaluation of COVID-19 proximity detection using Bluetooth LE signal,'' \textit{IEEE Access}, vol. 9, 2021, doi: 10.1109/ACCESS.2021.3064323.
+\bibitem{becker2019tracking} J. K. Becker, D. Li, and D. Starobinski, ``Tracking anonymized Bluetooth devices,'' \textit{Proc. Privacy Enhancing Technol.}, vol. 2019, no. 3, 2019, doi: 10.2478/popets-2019-0036.
+\bibitem{nielsen1994heuristic} J. Nielsen, ``Heuristic evaluation,'' in \textit{Usability Inspection Methods}, J. Nielsen and R. L. Mack, Eds. New York, NY, USA: Wiley, 1994, pp. 25--62.
+\bibitem{brooke1996sus} J. Brooke, ``SUS: A `quick and dirty' usability scale,'' in \textit{Usability Evaluation in Industry}, P. W. Jordan \textit{et al.}, Eds. London, U.K.: Taylor \& Francis, 1996, pp. 189--194.
+\bibitem{bangor2008sus} A. Bangor, P. T. Kortum, and J. T. Miller, ``An empirical evaluation of the System Usability Scale,'' \textit{Int. J. Hum.-Comput. Interact.}, vol. 24, no. 6, pp. 574--594, 2008, doi: 10.1080/10447310802205776.
+\end{thebibliography}
+
+\end{document}
