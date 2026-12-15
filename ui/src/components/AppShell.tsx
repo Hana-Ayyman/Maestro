@@ -24,6 +24,7 @@ import { PlayerBar } from './PlayerBar'
 import { Sidebar } from './Sidebar'
 import { STAGE_ROOT_ID } from './StagePortal'
 import { Toasts } from './Toasts'
+import { GazeDot } from './GazeDot'
 import { ThemeLayer, useThemeVars } from './ThemeLayer'
 import { TrackingCard } from './TrackingCard'
 
@@ -68,6 +69,7 @@ export function AppShell() {
       {!fullBleed && <HintStrip screen={screen} />}
       {!fullBleed && <PlayerBar />}
       <ThemeLayer theme={theme} />
+      <GazeDot />
       <Toasts />
       <GlobalStates />
     </div>

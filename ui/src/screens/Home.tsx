@@ -14,6 +14,19 @@ import { useUser } from '../components/useUser'
 import { timeOfDay } from '../config/context'
 import { SCREENS } from '../config/screens'
 import { useAsync } from '../lib/useAsync'
+import { attentionFor } from '../store/gaze'
+
+/**
+ * R14 (adaptive gaze): quick picks the user has looked at most come first, after the
+ * context's suggested pick, which keeps the first place. Order is fixed when Home loads,
+ * so tiles never jump while you look at them.
+ */
+function orderByAttention(picks: Playlist[], userId: string | null, suggested: string | null) {
+  const attention = attentionFor(userId)
+  const ms = (p: Playlist) => Object.entries(attention).filter(([id]) => id.includes(p.id)).reduce((t, [, v]) => t + v, 0)
+  if (!picks.some(p => ms(p) > 0)) return picks
+  return [...picks].sort((a, b) => Number(b.name === suggested) - Number(a.name === suggested) || ms(b) - ms(a))
+}
 import * as api from '../services/api'
 import { usePlayer } from '../store/player'
 import { useDataVersion } from '../store/dataVersion'
@@ -87,7 +100,7 @@ export function Home() {
       <div className="grid" style={{ gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 22, width: 860 }}>
         {loading && !data
           ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} w="100%" h={64} />)
-          : data?.quickPicks.map(p => <QuickPick key={p.id} p={p} suggested={p.name === pick} todLabel={todLabel} />)}
+          : orderByAttention(data?.quickPicks ?? [], userId, pick).map(p => <QuickPick key={p.id} p={p} suggested={p.name === pick} todLabel={todLabel} />)}
       </div>
 
       <h2>Recently played</h2>

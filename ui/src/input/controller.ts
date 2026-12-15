@@ -21,6 +21,7 @@ import { useSession } from '../store/session'
 import { runBackHandler, useUi } from '../store/ui'
 import { TIMING, timeOfDay } from '../config/context'
 import { useTheme } from '../store/theme'
+import { addGazePoint, useGaze } from '../store/gaze'
 import { bumpDataVersion } from '../store/dataVersion'
 import type { Song } from '../types'
 import { inputBus, type Origin } from './inputBus'
@@ -218,6 +219,11 @@ export function useInputController() {
       }),
       inputBus.subscribe('object_gesture', ({ data }) => {
         useUi.getState().showToast({ emoji: '📦', text: `${data.label}: ${data.gesture.replace('_', ' ')}` })
+      }),
+      // R14 gaze: feedback only (heatmap samples, dwell highlight, attention).
+      inputBus.subscribe('gaze_point', ({ data }) => addGazePoint(data.x, data.y)),
+      inputBus.subscribe('calibration', ({ data }) => {
+        if (data.phase === 'result') useGaze.getState().set({ calibrated: data.error_px != null, calibrationError: data.error_px ?? null })
       }),
       inputBus.subscribe('load_content', ({ data }, origin: Origin) => {
         if (origin === 'ws' && !useConnection.getState().contextLive) useConnection.getState().set({ contextLive: true })

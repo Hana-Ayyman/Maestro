@@ -135,3 +135,37 @@ export const focusRegistry = {
     if (entries.get(id)?.el === el) entries.delete(id)
   },
 }
+
+/**
+ * Phase IV gaze (R14): the focusable item under a point on the 1440 x 900 stage, or null.
+ * With focus=true the highlight moves there (only within the current scope, so a gaze on
+ * the page behind an open dialog does nothing). Also marks the item with data-gazed, which
+ * makes it grow (styles/index.css).
+ */
+let gazedEl: HTMLElement | null = null
+
+export function focusAt(x: number, y: number, focus = false): string | null {
+  const stage = document.getElementById('stage-root')
+  if (!stage) return null
+  const r = stage.getBoundingClientRect()
+  const scale = r.width / 1440
+  const hit = document.elementFromPoint(r.left + x * scale, r.top + y * scale)
+  const el = hit?.closest<HTMLElement>('[data-focus-id]') ?? null
+  if (el !== gazedEl) {
+    gazedEl?.removeAttribute('data-gazed')
+    el?.setAttribute('data-gazed', '')
+    gazedEl = el
+  }
+  const id = el?.dataset.focusId ?? null
+  if (focus && id) {
+    const entry = entries.get(id)
+    if (entry && entry.scope === topScope() && useFocus.getState().focusedId !== id) useFocus.getState().setFocus(id)
+  }
+  return id
+}
+
+/** Gaze gone (calibration lost, module stopped): drop the grow effect. */
+export function clearGazed() {
+  gazedEl?.removeAttribute('data-gazed')
+  gazedEl = null
+}
