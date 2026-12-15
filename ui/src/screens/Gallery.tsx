@@ -39,7 +39,7 @@ const THUMB_W = 300
 const SCALE = THUMB_W / STAGE_W
 
 function Thumbnail({ id, label }: { id: string; label: string }) {
-  const src = `/?demo=${id}&bridge=off`
+  const src = `/?demo=${id}&bridge=off&backend=off`
   return (
     <a href={src} target="_blank" rel="noreferrer" className="block group" title={`Open #${id} full size`}>
       <div className="rounded-xl overflow-hidden border border-line group-hover:border-accent" style={{ width: THUMB_W, height: STAGE_H * SCALE, background: '#000' }}>

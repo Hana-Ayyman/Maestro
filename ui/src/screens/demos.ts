@@ -113,6 +113,7 @@ export const DEMOS: Demo[] = [
   { id: '20', n: 20, label: 'Server not reached', run: async nav => { await signIn(); await go(nav, '/home'); useConnection.getState().set({ bridge: 'open', server: false, contextLive: true }) } },
   { id: '21', n: 21, label: 'Empty states (Guest Home)', run: async nav => { await signIn('guest', []); await go(nav, '/home', 900) } },
   { id: '22', n: 22, label: 'Loading skeletons', run: async nav => { await signIn(); api.setLatency(FOREVER); await go(nav, '/home') } },
+  { id: '6e', n: 6, label: 'Rename playlist (Phase IV · Update)', run: async nav => { await signIn(); await go(nav, '/playlist/U2-chill'); useFocus.getState().setFocus('pl-rename'); select() } },
   // Phase IV: context themes. Every context changes the look as well as the content (context-rules §8.3).
   ...([['morning', 8], ['afternoon', 14], ['evening', 20], ['night', 1]] as const).flatMap(([band, hour], i) => [
     { id: `23${'abcdefgh'[i * 2]}`, n: 23, label: `${band} · female (Hana)`, run: (nav: NavigateFunction) => themed(nav, { hour, user: 'U2', gender: 'female' }) },
