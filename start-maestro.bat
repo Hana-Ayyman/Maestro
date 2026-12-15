@@ -13,10 +13,12 @@ rem A second copy would fight the first one for the camera and the ports.
 call "%~dp0stop-maestro.bat" quiet
 
 start "Maestro - server" /min cmd /k ""%PY%" server\server.py -v"
+start "Maestro - backend" /min cmd /k ""%PY%" -m backend.app"
 timeout /t 1 /nobreak >nul
 start "Maestro - context" /min cmd /k ""%PY%" context\context_module.py"
 start "Maestro - Bluetooth" /min cmd /k ""%PY%" bluetooth\bluetooth_module.py --verbose"
 start "Maestro - UI bridge" /min cmd /k ""%PY%" ui\bridge\ui_bridge.py"
+rem The gesture module also runs the Phase IV camera features (objects, face, emotion, gaze, AR).
 start "Maestro - gesture camera" /min cmd /k ""%PY%" gesture\gesture_module.py"
 start "Maestro - web app" /min cmd /k "cd /d "%~dp0ui" && npm run dev"
 

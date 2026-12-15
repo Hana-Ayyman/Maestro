@@ -46,9 +46,14 @@ if exist ".venv\Scripts\python.exe" (
 if not exist ".venv\Scripts\python.exe" (
   %PYEXE% -m venv .venv || goto fail
 )
-echo [3/5] Installing Python packages (the first time this downloads a few hundred MB)...
+echo [3/5] Installing Python packages (the first time this downloads about 1 GB)...
+rem Phase IV: PyTorch (CPU build) for YOLO, then everything else, then Ultralytics without its deps.
+.venv\Scripts\python.exe -m pip install --disable-pip-version-check -q torch torchvision --index-url https://download.pytorch.org/whl/cpu || goto fail
 .venv\Scripts\python.exe -m pip install --disable-pip-version-check -q -r requirements.txt || goto fail
-.venv\Scripts\python.exe -c "import mediapipe, cv2, dollarpy, bleak, websockets" || goto fail
+.venv\Scripts\python.exe -m pip install --disable-pip-version-check -q --no-deps -r requirements-nodeps.txt || goto fail
+.venv\Scripts\python.exe -c "import mediapipe, cv2, dollarpy, bleak, websockets, ultralytics, fastapi, pingouin" || goto fail
+echo       Downloading the camera models (YOLO, face, emotion; about 170 MB)...
+.venv\Scripts\python.exe scripts\get_models.py || echo       Some models failed to download: run "python scripts\get_models.py" again later.
 
 rem --- 4. Web app packages, exactly as locked in ui\package-lock.json
 echo [4/5] Installing web app packages...

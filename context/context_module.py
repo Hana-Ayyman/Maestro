@@ -420,6 +420,7 @@ class ContextEngine:
         uid = data.get("user_id")
         if uid and uid != self.active_user:
             self.active_user = uid      # the user picked a profile (or Guest) in the UI
+            self.profile = self._profile(uid)
             self.newcomer = None
         return []
 

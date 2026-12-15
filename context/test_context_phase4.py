@@ -171,6 +171,15 @@ def test_face_confirms_bluetooth_user():
     assert out[-1]["data"]["content"]["identity"] == {"user_id": "U2", "face": True, "phone": True}
 
 
+
+def test_profile_loaded_when_user_picked_in_the_ui():
+    """Found in the end-to-end run: a user chosen on "Who's listening?" (ui_state) kept the neutral accent."""
+    e, _ = engine()
+    e.handle(m("ui_state", {"screen": "home", "user_id": "U2", "playing": False, "undo_open": False}, "ui"))
+    out = lc(e.handle(m("object_detected", {"label": "cup", "track_id": 1, "bbox": [0, 0, 1, 1], "conf": 0.8})))
+    assert out[-1]["data"]["content"]["theme"]["accent"] == "female"
+
+
 if __name__ == "__main__":
     import sys
     import pytest

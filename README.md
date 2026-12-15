@@ -3,6 +3,8 @@ Maestro – a Spotify-style music player you control entirely touch-free with ha
 
 > **Phase II update.** Objects and voice were Phase 1 design and are out of scope for Phase II (see [`docs/context-rules.md` §7](docs/context-rules.md)). In Phase II, Maestro is controlled with **hand poses and arm gestures** (MediaPipe + DollarPy). Users sign in with their **phone over Bluetooth**, and the content changes with **context** (who is here, whether anyone is in front of the camera, the gesture mode, the current screen and the time of day).
 
+> **Phase IV update (Dec 2026).** Maestro now also sees **objects** (YOLO11n + ByteTrack), **who you are** (face identification), **how you feel** (facial expression) and **where you look** (gaze, with a heatmap), floats an **AR vinyl record** above your cup, and classifies arm and object paths with the **$1 recognizer**. Every context changes the look of the interface (time of day, gender, mood, object, age), and playlists are created, updated and deleted by context through a real **backend**. The experiment tooling and ANOVA analysis are included. Rubric map: [`RUBRIC-PHASE4.md`](RUBRIC-PHASE4.md).
+
 Phase 1 report: [`Maestro - Phase 1 - HCI Project.pdf`](Maestro%20-%20Phase%201%20-%20HCI%20Project.pdf). Phase II progress and open tasks: [`TASKS.md`](TASKS.md).
 
 ## How it works
@@ -43,6 +45,9 @@ Each part is a separate program. They all talk through one socket server: TCP `1
 | Scenario | Hana | [`docs/scenario.md`](docs/scenario.md) | Scenario |
 | Survey & critical analysis | Adel | [`docs/survey-critical-analysis.md`](docs/survey-critical-analysis.md) | Survey & Critical Analysis |
 | PACT analysis (Phase II update) | Marwan | [`docs/pact-analysis-phase2.md`](docs/pact-analysis-phase2.md) | PACT Analysis |
+| **Phase IV:** camera stages (objects, face, emotion, gaze, AR, $1) | Mazen, Adel, Marwan, Hana | [`vision/`](vision/) | YOLO, $1, Face ID, Expression, Gaze, AR |
+| **Phase IV:** backend (CRUD, experiment data) | Adel, Ahmed | [`backend/`](backend/) | CRUD content based on context |
+| **Phase IV:** experiment analysis (ANOVA), protocol, heuristic evaluation | Adel, Hana | [`analysis/`](analysis/), [`docs/experiment/`](docs/experiment/), [`docs/heuristic-evaluation.md`](docs/heuristic-evaluation.md) | Experiments, ANOVA, Heuristic evaluation |
 
 ```
 Maestro/
