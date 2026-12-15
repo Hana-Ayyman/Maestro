@@ -9,6 +9,8 @@ import { startWsAdapter } from './input/wsAdapter'
 import { DEMOS } from './screens/demos'
 import { Calibrate } from './screens/Calibrate'
 import { Heatmap } from './screens/Heatmap'
+import { Experiment } from './screens/Experiment'
+import { startExperimentCounters } from './store/experiment'
 import { startGazeUpload } from './store/gaze'
 import { Gallery } from './screens/Gallery'
 import { startAudio } from './lib/audio'
@@ -44,10 +46,10 @@ export default function App() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [simOpen, toggleSim] = useSimulatorOpen()
-  const showSim = import.meta.env.DEV && !['/gallery', '/heatmap'].includes(pathname) && !DEMO_ID
+  const showSim = import.meta.env.DEV && !['/gallery', '/heatmap', '/experiment'].includes(pathname) && !DEMO_ID
 
   useEffect(() => {
-    const stops = [startWsAdapter(), startMockContext(), startPlayerClock(), startAudio(), startGazeUpload()]
+    const stops = [startWsAdapter(), startMockContext(), startPlayerClock(), startAudio(), startGazeUpload(), startExperimentCounters()]
     return () => stops.forEach(stop => stop())
   }, [])
 
@@ -64,6 +66,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/users" replace />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/heatmap" element={<Heatmap />} />
+        <Route path="/experiment" element={<Experiment />} />
         <Route path="/calibrate" element={<Stage><Calibrate /></Stage>} />
         <Route path="*" element={<Stage reserve={showSim && simOpen ? SIM_WIDTH : 0}><AppShell /></Stage>} />
       </Routes>

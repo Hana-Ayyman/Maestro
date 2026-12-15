@@ -22,6 +22,7 @@ import { runBackHandler, useUi } from '../store/ui'
 import { TIMING, timeOfDay } from '../config/context'
 import { useTheme } from '../store/theme'
 import { addGazePoint, useGaze } from '../store/gaze'
+import { noteUndo, useExperiment } from '../store/experiment'
 import { bumpDataVersion } from '../store/dataVersion'
 import type { Song } from '../types'
 import { inputBus, type Origin } from './inputBus'
@@ -47,7 +48,7 @@ function currentTrack() {
 
 /** Fist / Z: undo if an undo toast is showing, else close the top dialog, else go back one screen. */
 function goBack(navigate: NavigateFunction) {
-  if (useUi.getState().runUndo()) return
+  if (useUi.getState().runUndo()) return noteUndo()
   if (runBackHandler()) return
   const screen = useSession.getState().currentScreen
   if (screen === 'users' || screen === 'home') return
@@ -137,7 +138,8 @@ async function applyLoadContent(navigate: NavigateFunction, data: LoadContentMsg
     void usePlayer.getState().loadFavorites()
   }
   // Phase IV: the context theme, the camera context and context-driven CRUD (context-rules §8).
-  if (content.theme) useTheme.getState().setTheme(content.theme)
+  // During the experiment the theme is held constant (protocol §8: one less thing that varies).
+  if (content.theme && useExperiment.getState().phase === 'off') useTheme.getState().setTheme(content.theme)
   const patch: Parameters<typeof session.set>[0] = {}
   if (content.emotion !== undefined) patch.emotion = content.emotion ?? null
   if (content.identity) patch.identity = { face: content.identity.face, phone: content.identity.phone }
