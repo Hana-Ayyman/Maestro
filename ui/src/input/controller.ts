@@ -144,7 +144,7 @@ async function applyLoadContent(navigate: NavigateFunction, data: LoadContentMsg
   }
   // Phase IV: the context theme, the camera context and context-driven CRUD (context-rules §8).
   // During the experiment the theme is held constant (protocol §8: one less thing that varies).
-  if (content.theme && useExperiment.getState().phase === 'off') useTheme.getState().setTheme(content.theme)
+  if (content.theme && ['off', 'done'].includes(useExperiment.getState().phase)) useTheme.getState().setTheme(content.theme)
   const patch: Parameters<typeof session.set>[0] = {}
   if (content.emotion !== undefined) patch.emotion = content.emotion ?? null
   if (content.identity) patch.identity = { face: content.identity.face, phone: content.identity.phone }
