@@ -201,13 +201,13 @@ Phase IV brings back object detection (now YOLO) and adds the face, emotion and 
 | **R10b. Face confirms** | `face_identified` | The face is the active user | `content.identity {user_id, face, phone}` | Identity badges on the tracking card |
 | **R11. Unknown face** | `face_identified {user_id: "unknown"}` | No active user | R6 (Guest) with the estimated gender and age in the theme | Guest Home, themed for the person in front of the camera |
 | **R11b. Guest leaves** | `face_lost` for the guest | 20 s with no face | **Delete** the guest's data (`DELETE /users/guest/data`), then R1 | "Who's listening?" |
-| **R12. Cup** | `object_detected {cup}` | A user is active | `screen: playlist`, `content.playlist: "Study Focus"`, tint `focus` | Study Focus opens in a warm coffee tint |
+| **R12. Cup** | `object_detected {cup}` | A user is active | `screen: playlist`, `content.playlist: "Study Focus"`, `message: "☕ Cup seen: Study Focus"`, tint `focus` | Study Focus opens in a warm coffee tint |
 | **R12. Bottle** | `object_detected {bottle}` | A user is active | Workout, tint `energetic` | Workout opens in an energetic orange tint |
 | **R12. Phone** | `cell phone` in view for 2 s | Music playing | `action: pause`, toast "Phone call? Paused" | Music pauses (Phase 1's phone-call rule, back) |
 | **R12c. Object gone** | `object_lost` | | Theme without the object tint | The tint fades out |
 | **R13. Emotion** | `emotion_changed` | At most one change per 10 s | `content.emotion`, `suggested`, tint | Happy → golden tint, suggests Happy Moments. Sad → soft blue, suggests Comfort. Angry/disgust → calming green, suggests Calm. Surprise → violet. Neutral → no tint. |
 | **R13-C. Create** | Happy for 5 s while a song plays | | **Create** "Happy Moments" if missing and add the song; toast with ✊ Undo | "😊 Added to Happy Moments · ✊ Undo" |
-| **R13-D. Delete** | A skip (`next_track`) within 10 s of an angry or disgusted expression | A playlist is playing | **Delete** the song from that playlist; toast with ✊ Undo | "Removed from Chill · ✊ Undo" |
+| **R13-D. Delete** | A skip (`next_track`) within 10 s of an angry or disgusted expression | A playlist is playing | `content.confirm {op: remove_song, playlist_id, song_id, text}`: the UI asks first, 👍 **deletes** the song from that playlist (✊ within 3 s undoes), ✊ keeps it. Heuristic evaluation F1: a deletion inferred from a facial expression is never silent. | "Remove “Glasshouse” from Chill? 👍 Remove · ✊ Keep it" |
 | **R8-U. Update** | The time band changes, or a user signs in during a new band | | **Update** the user's mix: rename "Daily Mix 1" to "Morning / Afternoon / Evening / Night Mix" and refill it with songs of the band's mood | The mix tile renames itself and the whole theme changes |
 | **R14. Gaze** | `gaze_point` (in the UI) | Gaze calibrated | Looking at an item for 0.8 s moves the highlight there; the item you look at grows; Home's quick picks are ordered by how long you looked at them | The highlight follows your eyes; 👍 selects |
 | **R15. Age** | Age band `senior` (profile, or estimated) | | Theme scale 1.25 | Bigger text and buttons, more contrast (Phase 1 persona Karim) |
@@ -236,3 +236,4 @@ Every `load_content` carries `content.theme = {base, accent, tint, scale}`. The 
 | `identity` | `{user_id, face, phone}` | R10b |
 | `toast` | `{text, emoji, undo?: {op, playlist_id, song_id}}` | CRUD rules: the UI shows it and runs `undo` on ✊ within 3 s |
 | `refresh` | boolean | CRUD rules: the UI reloads its data |
+| `confirm` | `{op, playlist_id, song_id, text}` | R13-D: a deletion the UI asks 👍 / ✊ about before doing it |

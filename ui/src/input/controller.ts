@@ -110,6 +110,11 @@ function applyAction(navigate: NavigateFunction, action: LoadContentMsg['data'][
     case 'volume_down': return player.changeVolume(-1)
     case 'like':
     case 'unlike': {
+      // A dialog is open (e.g. the context's "Remove this song?"): 👍 / ✓ answers it.
+      if (action === 'like' && focus.scopes[focus.scopes.length - 1] !== 'main') {
+        if (focus.select()) sound.click()
+        return
+      }
       // On Now Playing: the playing song. Elsewhere: the highlighted song row, if any.
       const onRow = useSession.getState().currentScreen !== 'now_playing'
       const song = onRow ? (focus.focusedMeta()?.song as Song | undefined) : undefined
@@ -144,6 +149,9 @@ async function applyLoadContent(navigate: NavigateFunction, data: LoadContentMsg
   if (content.emotion !== undefined) patch.emotion = content.emotion ?? null
   if (content.identity) patch.identity = { face: content.identity.face, phone: content.identity.phone }
   if (content.refresh) bumpDataVersion()
+  if (content.confirm) {
+    useUi.setState({ contextConfirm: { ...content.confirm, userId: data.user_id ?? session.activeUserId ?? 'guest' } })
+  }
   if (content.toast) {
     const { undo, text, emoji } = content.toast
     const userId = data.user_id ?? session.activeUserId ?? 'guest'

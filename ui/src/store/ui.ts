@@ -13,8 +13,12 @@ export interface Toast {
   ms: number
 }
 
+/** A destructive change the context proposes (R13-D); the user confirms with 👍 or keeps with ✊. */
+export interface ContextConfirm { op: 'remove_song'; playlist_id: string; song_id: string; text: string; userId: string }
+
 interface UiStore {
   toast: Toast | null
+  contextConfirm: ContextConfirm | null
   /** Volume panel (Figure 4) visible until this time. */
   volumeHudUntil: number
   showToast: (t: { emoji: string; text: string; small?: string; undo?: () => void; ms?: number }) => void
@@ -52,6 +56,7 @@ export function runBackHandler(): boolean {
 
 export const useUi = create<UiStore>((set, get) => ({
   toast: null,
+  contextConfirm: null,
   volumeHudUntil: 0,
   showToast: ({ ms, ...t }) => {
     const duration = ms ?? (t.undo ? TIMING.undoMs : TIMING.toastMs)

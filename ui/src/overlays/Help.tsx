@@ -48,8 +48,9 @@ export function Help() {
       <div className="dim" style={{ background: 'rgba(5,6,9,.95)' }} />
       <div style={{ position: 'absolute', inset: '40px 60px 40px 60px', zIndex: 36 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
-          <h1 style={{ fontSize: 38, fontWeight: 850, letterSpacing: -1 }}>Gesture guide</h1>
-          <span style={{ color: 'var(--muted)' }}>{MODES[mode].emoji} {MODES[mode].label} · {g('back')} to close</span>
+          {/* The guide sits on a 95 % black layer in every theme, so its header uses fixed light colours. */}
+          <h1 style={{ fontSize: 38, fontWeight: 850, letterSpacing: -1, color: '#F2F3F7' }}>Gesture guide</h1>
+          <span style={{ color: '#B4B9C8' }}>{MODES[mode].emoji} {MODES[mode].label} · {g('back')} to close</span>
           <span style={{ marginLeft: 'auto' }}><SwitchModeButton to={other} /></span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14, marginTop: 22 }}>
@@ -73,8 +74,12 @@ export function Help() {
           <div style={{ background: 'var(--panel)', borderRadius: 16, padding: 16 }}>
             <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: 'var(--ok)' }}>CONTEXT · MAESTRO ADAPTS</div>
             <div style={{ marginTop: 10, fontSize: 13.5, lineHeight: 1.75, color: 'var(--muted)' }}>
-              📶 <b style={{ color: '#fff' }}>Your phone</b> signs you in and out<br />
-              🕒 <b style={{ color: '#fff' }}>{timeOfDay().greeting}</b>: Home suggests {timeOfDay().playlist}<br />
+              📶🙂 <b style={{ color: 'var(--text)' }}>Your phone or your face</b> signs you in and out<br />
+              🕒 <b style={{ color: 'var(--text)' }}>{timeOfDay().greeting}</b>: Home suggests {timeOfDay().playlist}; colours follow the time of day and your profile<br />
+              ☕ Cup → Study Focus · 🥤 bottle → Workout · 📱 phone held up → pause<br />
+              ⭕ Draw a circle with the cup or bottle → play / pause<br />
+              😊 Your mood tints the screen and suggests a playlist<br />
+              👀 Look at an item to highlight it (after calibrating), then {g('yes')}<br />
               👋 Step away: dims at {TIMING.awayDimMs / 1000} s, pauses at {TIMING.awayPauseMs / 1000} s<br />
               👥 Someone else nearby: {g('yes')} to switch to them
             </div>

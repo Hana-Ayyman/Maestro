@@ -38,7 +38,8 @@ def test_happy_only_once_per_song():
     assert sum(1 for c in b.calls if c[0] == "add_song") == 1
 
 
-def test_frown_skip_removes_song():
+def test_frown_skip_asks_before_removing():
+    """Heuristic evaluation fix (H5 error prevention): the context asks, the user confirms."""
     b, clock = FakeBackend(), FakeClock(20)
     e = Engine(clock, b)
     signed_in(e)
@@ -46,10 +47,12 @@ def test_frown_skip_removes_song():
     e.handle(m("emotion_changed", {"emotion": "angry", "confidence": 0.8}))
     clock.advance(4)
     out = lc(e.handle(m("gesture_detected", {"gesture": "thumb_right", "mode": "hand"}, "gesture")))
-    assert "s2" not in next(p for p in b.playlists["U2"] if p["id"] == "U2-chill")["songIds"]
-    content = out[-1]["data"]["content"]
-    assert content["toast"]["undo"] == {"op": "add_song", "playlist_id": "U2-chill", "song_id": "s2"}
+    assert "s2" in next(p for p in b.playlists["U2"] if p["id"] == "U2-chill")["songIds"]   # nothing deleted yet
+    confirm = out[-1]["data"]["content"]["confirm"]
+    assert {k: confirm[k] for k in ("op", "playlist_id", "song_id")} == {"op": "remove_song", "playlist_id": "U2-chill", "song_id": "s2"}
+    assert "Remove" in confirm["text"]
     assert out[-1]["data"]["action"] == "next_track"
+    assert out[-1]["data"]["trigger"] == {"kind": "emotion", "value": "angry"}
 
 
 def test_skip_after_10s_does_not_delete():
@@ -59,19 +62,18 @@ def test_skip_after_10s_does_not_delete():
     playing(e, "s2")
     e.handle(m("emotion_changed", {"emotion": "angry", "confidence": 0.8}))
     clock.advance(12)
-    e.handle(m("gesture_detected", {"gesture": "thumb_right", "mode": "hand"}, "gesture"))
+    out = lc(e.handle(m("gesture_detected", {"gesture": "thumb_right", "mode": "hand"}, "gesture")))
     assert "s2" in b.playlists["U2"][0]["songIds"]
+    assert "confirm" not in out[-1]["data"]["content"]
 
 
-def test_frown_skip_with_backend_down_shows_no_toast():
-    b, clock = FakeBackend(down=True), FakeClock(20)
-    e = Engine(clock, b)
+def test_frown_skip_without_backend_does_not_ask():
+    e = Engine(FakeClock(20), None)
     signed_in(e)
     playing(e, "s2")
     e.handle(m("emotion_changed", {"emotion": "angry", "confidence": 0.8}))
     out = lc(e.handle(m("gesture_detected", {"gesture": "thumb_right", "mode": "hand"}, "gesture")))
-    assert out[-1]["data"]["action"] == "next_track"
-    assert "toast" not in out[-1]["data"]["content"]
+    assert out[-1]["data"]["action"] == "next_track" and "confirm" not in out[-1]["data"]["content"]
 
 
 def test_time_band_change_refreshes_mix():

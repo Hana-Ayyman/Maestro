@@ -14,7 +14,6 @@ import * as api from '../services/api'
 import { useConnection } from '../store/connection'
 import { usePlayer } from '../store/player'
 import { useSession } from '../store/session'
-import { useUi } from '../store/ui'
 import type { UserId } from '../types'
 import { inputBus } from './inputBus'
 import { makeMessage, type LoadContentMsg } from './messages'
@@ -84,7 +83,12 @@ export function startMockContext(): () => void {
     })
   }
 
-  const offs: (() => void)[] = [
+  // R13-D must see the song that was playing *before* the skip is applied, so its gesture
+  // handler is subscribed first (the handler itself is set in the Phase IV section below).
+  let beforeGesture: ((gesture: string) => void) | null = null
+  const offFirst = inputBus.subscribe('gesture_detected', ({ data }) => beforeGesture?.(data.gesture))
+
+  const offs: (() => void)[] = [offFirst,
     inputBus.subscribe('user_discovered', ({ data }) => {
       if (!enabled()) return
       const active = session().activeUserId ?? signingIn
@@ -217,6 +221,20 @@ export function startMockContext(): () => void {
     }
   }, 1000)
 
+  beforeGesture = gesture => {
+    // R13-D (Delete): a skip within 10 s of an angry face offers to remove the song;
+    // the user confirms (heuristic evaluation fix, H5 error prevention).
+    if (!enabled() || INTENT[gesture as keyof typeof INTENT] !== 'right' || session().currentScreen !== 'now_playing') return
+    const t = trackNow()
+    const user = uid()
+    if (!t?.playlistId || !user || user === 'guest' || Date.now() - lastAngryAt > PHASE4_TIMING.frownSkipMs) return
+    lastAngryAt = 0
+    emit(here({
+      content: { confirm: { op: 'remove_song', playlist_id: t.playlistId, song_id: t.song.id, text: `Remove "${t.song.title}" from ${usePlayer.getState().contextLabel ?? 'the playlist'}?` } },
+      trigger: { kind: 'emotion', value: 'angry' },
+    }))
+  }
+
   offs.push(
     // R10 / R11: the face signs in (or a guest), R10b: face confirms the phone.
     inputBus.subscribe('face_identified', ({ data }) => {
@@ -292,20 +310,6 @@ export function startMockContext(): () => void {
       const wait = emotionShownAt + PHASE4_TIMING.emotionMinIntervalMs - Date.now()
       if (wait <= 0) showEmotion(e)
       else pendingEmotion = setTimeout(() => showEmotion(e), wait)
-    }),
-    inputBus.subscribe('gesture_detected', ({ data }) => {
-      // R13-D (Delete): skipping within 10 s of an angry face removes the song from its playlist.
-      if (!enabled() || INTENT[data.gesture] !== 'right' || session().currentScreen !== 'now_playing') return
-      const t = trackNow()
-      const user = uid()
-      if (!t?.playlistId || !user || Date.now() - lastAngryAt > PHASE4_TIMING.frownSkipMs) return
-      lastAngryAt = 0
-      void api.removeSongFromPlaylist(user, t.playlistId, t.song.id).then(() => {
-        useUi.getState().showToast({
-          emoji: '🗑️', text: `Removed "${t.song.title}" from ${usePlayer.getState().contextLabel ?? 'the playlist'}`, small: '✊ Undo · 3s',
-          undo: () => void api.addSongToPlaylist(user, t.playlistId!, t.song.id),
-        })
-      })
     }),
   )
 

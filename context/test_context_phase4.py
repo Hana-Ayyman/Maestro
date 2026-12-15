@@ -108,6 +108,7 @@ def test_r12_cup_loads_study_focus_with_focus_tint():
     assert d["screen"] == "playlist" and d["content"]["playlist"] == "Study Focus"
     assert d["content"]["theme"]["tint"] == "focus"
     assert d["trigger"] == {"kind": "object", "value": "cup"}
+    assert "Study Focus" in d["content"]["message"]          # says why the screen changed (heuristic H1)
 
 
 def test_r12_object_lost_clears_tint():

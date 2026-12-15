@@ -24,6 +24,7 @@ import { PlayerBar } from './PlayerBar'
 import { Sidebar } from './Sidebar'
 import { STAGE_ROOT_ID } from './StagePortal'
 import { Toasts } from './Toasts'
+import { ContextConfirm } from '../overlays/ContextConfirm'
 import { ExperimentPanel } from '../overlays/ExperimentPanel'
 import { GazeDot } from './GazeDot'
 import { ThemeLayer, useThemeVars } from './ThemeLayer'
@@ -72,6 +73,7 @@ export function AppShell() {
       <ThemeLayer theme={theme} />
       <GazeDot />
       <ExperimentPanel />
+      <ContextConfirm />
       <Toasts />
       <GlobalStates />
     </div>

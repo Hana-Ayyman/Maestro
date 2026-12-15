@@ -366,7 +366,9 @@ class ContextEngine:
         self.object_label = label
         playlist = OBJECT_PLAYLIST[label]
         self.screen = "playlist"
-        return [self._msg(now, "playlist", content={"playlist": playlist}, trigger=trigger)]
+        icon = {"cup": "☕", "bottle": "🥤"}[label]
+        return [self._msg(now, "playlist", content={"playlist": playlist, "message": f"{icon} {label.title()} seen: {playlist}"},
+                          trigger=trigger)]
 
     def _object_lost(self, data, now):
         label = data.get("label")
@@ -502,20 +504,21 @@ class ContextEngine:
             action = "resume"
             self.paused_by_away = False
         content = self._frown_skip(now) if action == "next_track" else {}
+        if content.get("confirm"):
+            trigger = {"kind": "emotion", "value": "angry"}
         return [self._here(now, action=action, trigger=trigger, content=content)]
 
     def _frown_skip(self, now):
-        """R13-D (Delete): skipping a song within 10 s of an angry face removes it from its playlist."""
+        """R13-D (Delete): skipping a song within 10 s of an angry face offers to remove it from
+        its playlist. The user confirms with a thumbs up (heuristic evaluation fix, H5 error
+        prevention: a deletion inferred from a facial expression is never silent)."""
         track, uid = self.track or {}, self.active_user
         if (self.last_angry_at is None or now - self.last_angry_at > FROWN_SKIP_S or not uid or uid == "guest"
                 or not track.get("id") or not track.get("playlist_id") or self.backend is None):
             return {}
         self.last_angry_at = None
-        if self._crud("remove song", self.backend.remove_song, uid, track["playlist_id"], track["id"]) is None:
-            return {}
-        return {"refresh": True, "toast": {
-            "emoji": "🗑️", "text": f"Removed \"{track.get('title', 'this song')}\" from the playlist",
-            "undo": {"op": "add_song", "playlist_id": track["playlist_id"], "song_id": track["id"]}}}
+        return {"confirm": {"op": "remove_song", "playlist_id": track["playlist_id"], "song_id": track["id"],
+                            "text": f"Remove \"{track.get('title', 'this song')}\" from the playlist?"}}
 
 
 # --------------------------------------------------------------------------- #
