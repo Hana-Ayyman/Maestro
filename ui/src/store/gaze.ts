@@ -23,6 +23,8 @@ interface GazeStore {
   calibrationError: number | null
   /** R14 on: dwell moves the highlight. Off during the hand / Maestro experiment conditions. */
   adaptive: boolean
+  /** Live heat layer over the app (off by default; never drawn during an experiment). */
+  heat: boolean
   last: { x: number; y: number; at: number } | null
   /** Focus id under the gaze right now, and since when. */
   gazedId: string | null
@@ -36,7 +38,7 @@ interface GazeStore {
 }
 
 export const useGaze = create<GazeStore>(set => ({
-  calibrated: false, calibrationError: null, adaptive: true, last: null,
+  calibrated: false, calibrationError: null, adaptive: true, heat: false, last: null,
   gazedId: null, gazedSince: 0, attention: {}, condition: '', samples: [],
   set: patch => set(patch),
 }))

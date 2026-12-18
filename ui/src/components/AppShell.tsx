@@ -30,6 +30,7 @@ import { Toasts } from './Toasts'
 import { ContextConfirm } from '../overlays/ContextConfirm'
 import { ExperimentPanel } from '../overlays/ExperimentPanel'
 import { GazeDot } from './GazeDot'
+import { GazeHeat } from './GazeHeat'
 import { ThemeLayer, useThemeVars } from './ThemeLayer'
 import { TrackingCard } from './TrackingCard'
 
@@ -79,6 +80,7 @@ export function AppShell() {
       {!fullBleed && <HintStrip screen={screen} hints={location.pathname === SETUP_ROUTE ? SETUP_HINTS : undefined} />}
       {!fullBleed && <PlayerBar />}
       <ThemeLayer theme={theme} />
+      <GazeHeat />
       <GazeDot />
       <ExperimentPanel />
       <ContextConfirm />
