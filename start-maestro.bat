@@ -18,8 +18,9 @@ timeout /t 1 /nobreak >nul
 start "Maestro - context" /min cmd /k ""%PY%" context\context_module.py"
 start "Maestro - Bluetooth" /min cmd /k ""%PY%" bluetooth\bluetooth_module.py --verbose"
 start "Maestro - UI bridge" /min cmd /k ""%PY%" ui\bridge\ui_bridge.py"
-rem The gesture module also runs the Phase IV camera features (objects, face, emotion, gaze, AR).
-start "Maestro - gesture camera" /min cmd /k ""%PY%" gesture\gesture_module.py"
+rem The gesture module also runs the Phase IV camera features (objects, face, emotion, gaze).
+rem --no-ar: the AR is the Unity / Vuforia scene (unity\README.md), not the old floating record.
+start "Maestro - gesture camera" /min cmd /k ""%PY%" gesture\gesture_module.py --no-ar"
 start "Maestro - web app" /min cmd /k "cd /d "%~dp0ui" && npm run dev"
 
 echo Starting Maestro...

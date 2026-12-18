@@ -8,6 +8,9 @@ mediapipe==0.10.21
 opencv-contrib-python==4.11.0.86
 numpy<2
 dollarpy==0.1.1
+# feeds the webcam to the Unity / Vuforia scene (unity/README.md); needs the OBS Studio
+# virtual camera driver. Without it the gesture module prints one line and runs as before.
+pyvirtualcam>=0.11
 
 # bluetooth/
 bleak==3.0.2

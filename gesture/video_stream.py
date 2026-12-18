@@ -10,7 +10,12 @@ Frames are only encoded while a browser is watching.
 
 CameraReader reads the webcam on its own thread, so MediaPipe always works
 on the newest frame and the preview keeps camera speed while it does.
+
+For the Unity / Vuforia AR scene (unity/README.md), which cannot open the webcam
+either: VirtualCam republishes the raw frames as a virtual camera, and
+/state says what is playing ({"playing", "title", "artist"}).
 """
+import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -73,6 +78,50 @@ class CameraReader:
         self._running = False
 
 
+class VirtualCam:
+    """Republishes the raw camera frames (not mirrored, nothing drawn) as a virtual camera.
+
+    Opens on the first frame, at that frame's size. If there is no virtual camera driver,
+    or the device fails later, it turns itself off with one line: Maestro runs without it.
+    """
+
+    def __init__(self, fps=30, factory=None, log=print):
+        self.fps, self.factory, self.log = fps, factory or _open_virtual_camera, log
+        self._cam, self._size, self._off = None, None, False
+
+    def send(self, frame):
+        if self._off:
+            return
+        try:
+            h, w = frame.shape[:2]
+            if self._cam is None:
+                self._cam, self._size = self.factory(w, h, self.fps), (w, h)
+            elif (w, h) != self._size:
+                raise ValueError(f"frame size changed from {self._size} to {(w, h)}")
+            self._cam.send(frame)
+        except Exception as e:
+            self._off = True
+            self.log(f"virtual camera OFF ({e}). For Vuforia: install OBS Studio and "
+                     "pip install pyvirtualcam (see unity/README.md)")
+
+    def close(self):
+        if self._cam is not None:
+            try:
+                self._cam.close()
+            except Exception:
+                pass
+            self._cam = None
+        self._off = True
+
+
+def _open_virtual_camera(width, height, fps):
+    import pyvirtualcam                 # optional: only the Vuforia scene needs it
+    return pyvirtualcam.Camera(width=width, height=height, fps=fps, fmt=pyvirtualcam.PixelFormat.BGR)
+
+
+NO_TRACK = {"playing": False, "title": "", "artist": ""}
+
+
 class FrameStream:
     # max_fps is only a safety cap. Keep it well above the camera rate: a cap equal to it
     # drops every frame that arrives a millisecond early, which halves the preview.
@@ -80,6 +129,7 @@ class FrameStream:
         self.address = (host, port)
         self.width, self.quality, self.min_gap = width, quality, 1.0 / max_fps
         self.viewers = 0
+        self.state = dict(NO_TRACK)       # served at /state
         self._jpeg = None
         self._seq = 0
         self._last = 0.0
@@ -98,6 +148,15 @@ class FrameStream:
                 if path == "/ping":            # lets the card notice the module stopped
                     self.send_response(204)
                     self.end_headers()
+                    return
+                if path == "/state":           # what is playing, for the Unity scene
+                    body = json.dumps(stream.state).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
                     return
                 if path != "/stream":
                     self.send_error(404)
@@ -126,6 +185,11 @@ class FrameStream:
         self._server.daemon_threads = True
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         return self
+
+    def set_track(self, track):
+        """The web app's current track (ui_state), or None."""
+        self.state = {"playing": bool(track.get("playing")), "title": str(track.get("title") or ""),
+                      "artist": str(track.get("artist") or "")} if track else dict(NO_TRACK)
 
     def ready(self):
         """True when a frame would be sent now, so the caller can skip drawing one."""
