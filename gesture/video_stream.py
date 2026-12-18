@@ -135,13 +135,20 @@ class ArOverlay:
     """
     MAX_AGE = 0.4              # seconds
     MAX_BYTES = 4_000_000
+    MAX_SIDE = 4096            # pixels; checked in the PNG header, before anything is decoded
 
     def __init__(self):
         self._latest = None    # (bgr float32, 1 - alpha float32, (x0, y0, x1, y1), (w, h), time)
 
     def set_png(self, data, now=None):
         """Take one overlay image. False if it is not a PNG with an alpha channel."""
-        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED) if data else None
+        # A small PNG can declare a huge picture: read the size from its header first.
+        if not data or len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+            return False
+        width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        if not (0 < width <= self.MAX_SIDE and 0 < height <= self.MAX_SIDE):
+            return False
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
         if img is None or img.ndim != 3 or img.shape[2] != 4:
             return False
         now = time.monotonic() if now is None else now
@@ -239,6 +246,13 @@ class FrameStream:
                     length = int(self.headers.get("Content-Length") or 0)
                 except ValueError:
                     length = 0
+                # Only the Unity scene posts here. A web page open in a browser on this PC must
+                # not be able to: its requests carry Origin, and it cannot send image/png
+                # without a preflight this server never answers.
+                if self.headers.get("Origin") or self.headers.get("Content-Type") != "image/png":
+                    self.send_response(403)
+                    self.end_headers()
+                    return
                 ok = (self.path.split("?")[0] == "/overlay" and 0 < length <= ArOverlay.MAX_BYTES
                       and stream.ar_overlay.set_png(self.rfile.read(length)))
                 self.send_response(204 if ok else 400)

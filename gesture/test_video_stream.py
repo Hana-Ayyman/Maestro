@@ -185,11 +185,29 @@ class ArOverlayTest(unittest.TestCase):
         ov.draw(frame, now=0.0)
         self.assertTrue((frame == 100).all())
 
-    def post(self, stream, body):
+    def post(self, stream, body, headers=b"Content-Type: image/png\r\n"):
         with socket.create_connection(stream.address, timeout=3) as s:
-            s.sendall(b"POST /overlay HTTP/1.1\r\nHost: x\r\nContent-Type: image/png\r\n"
+            s.sendall(b"POST /overlay HTTP/1.1\r\nHost: x\r\n" + headers
                       + f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
             return s.recv(200)
+
+    def test_oversized_picture_is_refused_before_decoding(self):
+        png = bytearray(overlay_png())
+        png[16:20] = (50_000).to_bytes(4, "big")                 # header claims 50 000 px wide
+        self.assertFalse(ArOverlay().set_png(bytes(png), now=0.0))
+        self.assertFalse(ArOverlay().set_png(overlay_png(w=ArOverlay.MAX_SIDE + 1, h=8, box=(0, 0, 4, 4)), now=0.0))
+
+    def test_post_from_a_web_page_is_refused(self):
+        stream = FrameStream(port=free_port()).start()
+        try:
+            # a browser page posting here sends Origin; a form post cannot send image/png
+            self.assertTrue(self.post(stream, overlay_png(), b"Content-Type: image/png\r\nOrigin: http://evil.example\r\n").startswith(b"HTTP/1.0 403"))
+            self.assertTrue(self.post(stream, overlay_png(), b"Content-Type: text/plain\r\n").startswith(b"HTTP/1.0 403"))
+            frame = np.full((48, 64, 3), 100, np.uint8)
+            stream.ar_overlay.draw(frame)
+            self.assertTrue((frame == 100).all())
+        finally:
+            stream.close()
 
     def test_post_overlay_reaches_the_preview(self):
         stream = FrameStream(port=free_port()).start()
