@@ -58,7 +58,9 @@ public class MaestroAR : MonoBehaviour
 
     void Start()
     {
-        VuforiaApplication.Instance.OnVuforiaStarted += CreateTargets;
+        // Vuforia may already be running when this object starts: then the event has passed.
+        if (VuforiaApplication.Instance.IsRunning) CreateTargets();
+        else VuforiaApplication.Instance.OnVuforiaStarted += CreateTargets;
         StartCoroutine(PollState());
     }
 
@@ -123,7 +125,7 @@ public class MaestroAR : MonoBehaviour
         // song title and artist, lying on the label; it turns with the record
         var text = new GameObject("LabelText");
         text.transform.SetParent(recordSpinner, false);
-        text.transform.localPosition = new Vector3(0, 0.0024f, 0);
+        text.transform.localPosition = new Vector3(0, 0.0030f, 0);          // above the label's top face (0.0025)
         text.transform.localRotation = Quaternion.Euler(90, 0, 0);          // flat, readable from above
         text.transform.localScale = Vector3.one * labelTextScale;
         labelText = text.AddComponent<TextMesh>();

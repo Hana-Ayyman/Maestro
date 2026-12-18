@@ -254,6 +254,8 @@ def main():
                 state["requested"] = None
             if client and client.connected and not was_connected:
                 client.send("mode_changed", {"mode": state["mode"]})
+            if was_connected and not client.connected:
+                stream.set_track(None)      # server gone: /state must not keep saying "playing"
             was_connected = bool(client and client.connected)
 
             # Presence (context input): someone in front of the camera or not.

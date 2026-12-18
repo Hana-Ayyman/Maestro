@@ -178,6 +178,14 @@ class VirtualCamTest(unittest.TestCase):
         self.assertEqual(len(fake.frames), 1)
         self.assertEqual(len(lines), 1)
 
+    def test_frame_after_close_does_not_reopen_the_device(self):
+        made = []
+        cam = VirtualCam(factory=lambda w, h, fps: made.append(1) or FakeVirtualCamera(), log=lambda m: None)
+        cam.send(np.zeros((4, 4, 3), np.uint8))
+        cam.close()
+        cam.send(np.zeros((4, 4, 3), np.uint8))               # a late frame from the camera thread
+        self.assertEqual(len(made), 1)
+
     def test_changed_frame_size_turns_it_off(self):
         fake = FakeVirtualCamera()
         cam = VirtualCam(factory=lambda w, h, fps: fake, log=lambda m: None)

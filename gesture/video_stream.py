@@ -105,13 +105,13 @@ class VirtualCam:
                      "pip install pyvirtualcam (see unity/README.md)")
 
     def close(self):
+        self._off = True                # first: a late frame from the camera thread must not reopen it
         if self._cam is not None:
             try:
                 self._cam.close()
             except Exception:
                 pass
             self._cam = None
-        self._off = True
 
 
 def _open_virtual_camera(width, height, fps):
