@@ -9,11 +9,11 @@ Two printed cards are two surfaces. Show a card to the webcam and its object app
 
 Both cards can be in view at once. When Maestro is paused, or not running, both objects are still and the label reads "Maestro".
 
-**Status: not run yet.** The script was written against the Vuforia Engine 11.4 documentation on a PC without Unity, and Vuforia reading the virtual camera has not been tried either. Step 8 is the first real run of both. If something is off, see "If it does not work" below; it includes two other ways to give Vuforia the camera.
+**Status (18 Dec 2026):** the script compiles in Unity 6000.0.63f1 with Vuforia 11.4.4, the scene is built, and Maestro's virtual camera works (Python opens *OBS Virtual Camera* and sends frames). **Not yet done:** pressing Play, which needs a Vuforia license key. So Vuforia reading the virtual camera, and the look of the two objects on the cards, are still unverified. If something is off, see "If it does not work" below; it includes two other ways to give Vuforia the camera.
 
 ## How it fits with Maestro
 
-Only one program can open the webcam, and Maestro's gesture module has it. So the gesture module also republishes the raw camera picture as a **virtual camera**, for Vuforia to read. The aim is that gestures, gaze, face and this scene all run at the same time, on one laptop, with one webcam (to be confirmed in step 8).
+Only one program can open the webcam, and Maestro's gesture module has it. So the gesture module also republishes the raw camera picture as a **virtual camera**, for Vuforia to read. The aim is that gestures, gaze, face and this scene all run at the same time, on one laptop, with one webcam (to be confirmed in step 7).
 
 ```
 webcam -> gesture module -> hand gestures, gaze, face, emotion, YOLO
@@ -25,40 +25,36 @@ Files:
 
 - `MaestroAR/Assets/Maestro/MaestroAR.cs`: the whole scene logic (creates the two image targets, builds the two objects, asks Maestro what is playing).
 - `MaestroAR/Assets/StreamingAssets/Cards/`: the two card pictures. `make_cards.py` regenerates them.
+- `MaestroAR/Assets/Maestro/Editor/MaestroSceneSetup.cs`: builds the scene (menu *Maestro → Create AR scene*).
+- `add_vuforia.py`: puts the downloaded Vuforia package into the project.
 
 ## Setup (once)
 
-Versions read from Vuforia's release notes on 18 Dec 2026: **Vuforia Engine 11.4.4**, which needs **Unity 6 LTS, 6000.0.38f1 or newer**. Check developer.vuforia.com if a newer Vuforia is out.
+Versions used: **Vuforia Engine 11.4.4** with **Unity 6.0 LTS, 6000.0.63f1** (Vuforia 11.4.4 needs 6000.0.38f1 or newer).
 
-1. **OBS Studio.** Install it from obsproject.com. It is only needed for its virtual camera driver; OBS should not have to be running (if the camera does not appear in step 6, open OBS once and click *Start Virtual Camera*, then *Stop*, and try again). Then, in the repo, run `setup.bat` again (or `.venv\Scripts\pip install -r requirements.txt`): this adds `pyvirtualcam`.
-2. **Unity.** Install Unity Hub, and in it a **Unity 6 LTS** editor (6000.0.38f1 or newer). No extra build modules are needed.
-3. **Open the project.** Unity Hub → *Add* → *Add project from disk* → choose the `unity/MaestroAR` folder → open it. Unity creates the rest of the project (this takes a few minutes the first time).
-4. **Vuforia Engine and a license key.**
-   - Create a free account at developer.vuforia.com.
-   - Download "Add Vuforia Engine to a Unity project" from developer.vuforia.com/downloads/sdk. In Unity: *Assets → Import Package → Custom Package…*, choose the file, *Import*, and *Update* if a window asks.
-   - On the website, open *Plan & Licenses* and choose *Generate Basic License* (free). Copy the key.
-   - The key is pasted in step 6. It is personal: it is saved in `Assets/Resources/VuforiaConfiguration.asset`, which this project's `.gitignore` leaves out. Do not commit it.
-5. **The scene.** *File → New Scene* (Basic). In the Hierarchy:
-   - delete **Main Camera**;
-   - right-click → *Vuforia Engine → AR Camera*;
-   - right-click → *Create Empty*, name it `MaestroAR`, and drag `Assets/Maestro/MaestroAR.cs` onto it.
-   - *File → Save As…* → `Assets/Maestro/MaestroAR.unity`.
-6. **Vuforia Configuration.** Select **ARCamera** → *Open Vuforia Engine configuration* (or Ctrl+Shift+V):
-   - **App License Key:** paste your key;
-   - **Max Simultaneous Image Targets:** 2;
-   - **Play Mode → Play Mode Type:** Webcam (not Simulator: targets made by script do not work there); **Camera Device:** the OBS virtual camera.
-   - *Edit → Project Settings → Player → Resolution and Presentation → Run In Background:* on, so the scene keeps running when the web app is in front.
-7. **Print the cards.** Print `card-record.png` and `card-speaker.png` at **12 cm wide**, on matte paper (glossy paper reflects light and breaks tracking). Glue them on card so they stay flat.
+1. **OBS Studio.** Install it from obsproject.com. It is only needed for its virtual camera driver; OBS should not have to be running (if the camera does not appear in step 5, open OBS once and click *Start Virtual Camera*, then *Stop*, and try again). Then, in the repo, run `setup.bat` again (or `.venv\Scripts\pip install -r requirements.txt`): this adds `pyvirtualcam`.
+2. **Unity.** Install Unity Hub and the **6000.0.63f1** editor (`winget install Unity.UnityHub`, then `winget install Unity.Unity.6000 --version 6000.0.63f1`, or through Unity Hub). Sign in to Unity Hub and activate the free Personal licence.
+3. **Vuforia Engine.** Create a free account at developer.vuforia.com. On developer.vuforia.com/downloads/sdk, under *Download for Unity*, download `add-vuforia-package-11-4-4.unitypackage` (the file name link, not "Download SHA-256"). Then, from the repo root:
+
+   ```
+   .venv\Scripts\python unity\add_vuforia.py C:\Users\you\Downloads\add-vuforia-package-11-4-4.unitypackage
+   ```
+
+   This puts the Vuforia package (about 140 MB, not in git) where the project expects it. Do this **before** opening the project: without it the project has compile errors.
+4. **Open the project.** Unity Hub → *Add* → *Add project from disk* → `unity/MaestroAR` → open it (a few minutes the first time). Then open the scene `Assets/Maestro/MaestroAR.unity`. It is already built: an **ARCamera** and a **MaestroAR** object. (Menu *Maestro → Create AR scene* rebuilds it and resets the Vuforia options below.)
+5. **License key and camera.** On the Vuforia website, open *Plan & Licenses* and choose *Generate Basic License* (free); copy the key. In Unity select **ARCamera** → *Open Vuforia Engine configuration* (or Ctrl+Shift+V) and:
+   - **App License Key:** paste your key. It is personal: it is saved in `Assets/Resources/VuforiaConfiguration.asset`, which `.gitignore` leaves out. Do not commit it.
+   - **Play Mode Type:** Webcam (not Simulator: targets made by script do not work there); **Camera Device:** *OBS Virtual Camera*.
+   - **Max Simultaneous Image Targets:** 2 (already set).
+6. **Print the cards.** Print `card-record.png` and `card-speaker.png` (in `MaestroAR/Assets/StreamingAssets/Cards/`) at **12 cm wide**, on matte paper (glossy paper reflects light and breaks tracking). Glue them on card so they stay flat.
 
 ## First check (10 minutes)
 
-8. Run `start-maestro.bat` and wait for the app. Then press **Play** in Unity.
+7. Run `start-maestro.bat` and wait for the app. Then press **Play** in Unity.
    - The Game view shows the webcam picture. If it does, the virtual camera works.
    - Hold up the record card: the record lies on it. Tilt and move the card: the record follows.
    - Hold up the speaker card as well: both objects show at once.
    - Play a song in Maestro: the record spins, the speaker pulses, and the label shows the song. Pause: both stop.
-
-Once the project opens and the scene works, commit what Unity created (`Assets/**/*.meta`, `Packages/`, `ProjectSettings/`, the scene) so teammates can skip step 5.
 
 ## If it does not work
 

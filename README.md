@@ -192,7 +192,7 @@ Both need the gesture module running. `python -m vision.face.enroll --user U2 --
 
 ### 9. AR scene (Unity + Vuforia Engine)
 
-The AR objects are a separate Unity scene: show one of two printed cards to the webcam and a record or a speaker sits on it. It is designed to read Maestro's camera through a virtual camera, so that it runs next to everything else. It needs OBS Studio, Unity 6 LTS and a free Vuforia license key: follow [`unity/README.md`](unity/README.md). **Neither the Unity scene nor Vuforia reading the virtual camera has been run yet** (no Unity on the build PC); the first check is step 8 of that guide, which also lists two fallbacks for the camera. Maestro itself runs the same without OBS or Unity: the gesture window then prints one `virtual camera OFF` line.
+The AR objects are a separate Unity scene: show one of two printed cards to the webcam and a record or a speaker sits on it. It is designed to read Maestro's camera through a virtual camera, so that it runs next to everything else. It needs OBS Studio, Unity 6 LTS and a free Vuforia license key: follow [`unity/README.md`](unity/README.md). The script compiles in Unity 6000.0.63f1 with Vuforia 11.4.4 and the scene is built, but **Play has not been pressed yet** (it needs a Vuforia license key), so Vuforia reading the virtual camera is still unverified; the first check is step 7 of that guide, which also lists two fallbacks for the camera. Maestro itself runs the same without OBS or Unity: the gesture window then prints one `virtual camera OFF` line.
 
 ### Troubleshooting
 
