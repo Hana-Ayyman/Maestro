@@ -58,6 +58,7 @@ Maestro/
   bluetooth/         Bluetooth module
   shared/            socket client used by the gesture and Bluetooth modules
   ui/                web app, and ui/bridge/ (TCP <-> WebSocket)
+  unity/             AR scene with Vuforia Engine: two printed cards, a record and a speaker (unity/README.md)
   docs/              scenario, PACT, survey, rubric, gestures, message format, context rules
 ```
 
@@ -185,8 +186,13 @@ Both need the gesture module running. `python -m vision.face.enroll --user U2 --
 | `/gallery` | Every screen and state, including the context themes (#23–#25) |
 | `/calibrate` | Gaze calibration |
 | `/heatmap` | Gaze heatmaps per screen, user and experiment condition |
+| Sidebar → **Live heat** | Live gaze heat over the app itself: where you look gets warmer the longer you look (last 30 s, per screen; hidden during an experiment) |
 | `/experiment` | Run an experiment session (protocol: [`docs/experiment/protocol.md`](docs/experiment/protocol.md)) |
 | http://127.0.0.1:8000/docs | Backend API |
+
+### 9. AR scene (Unity + Vuforia Engine)
+
+The AR objects are a separate Unity scene: show one of two printed cards to the webcam and a record or a speaker sits on it. It reads Maestro's camera through a virtual camera, so it runs next to everything else. It needs OBS Studio, Unity 6 LTS and a free Vuforia license key: follow [`unity/README.md`](unity/README.md). **The Unity scene has not been run yet** (no Unity on the build PC); its first check is step 8 of that guide. Maestro itself runs the same without OBS or Unity: the gesture window then prints one `virtual camera OFF` line.
 
 ### Troubleshooting
 
