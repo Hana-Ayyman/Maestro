@@ -13,6 +13,8 @@ Everything below is built and tested offline (see [`RUBRIC-PHASE4.md`](RUBRIC-PH
 | 5 | **ANOVA results** | Adel | Export the two CSVs, then run `python analysis/anova.py` (see [`analysis/README.md`](analysis/README.md)); paste `docs/experiment/results/results.md` into the report. |
 | 6 | **Heuristic evaluators 2 and 3** | Two teammates | Fill in §4 of [`docs/heuristic-evaluation.md`](docs/heuristic-evaluation.md) on your own, then merge into §5. |
 | 7 | **Submission** | Everyone | Fill in the Phase IV sheet (project name, links, IDs, signatures). |
+| 8 | **AR scene: set up Unity + Vuforia and do the first check** | Owner: to assign | Added 18 Dec 2026 after the project comments (Vuforia Engine; two objects on two surfaces). Follow [`unity/README.md`](unity/README.md): install OBS Studio and Unity 6000.0.63f1, run `unity/add_vuforia.py`, paste a free license key, print the two cards, then step 7 (the first run: the script compiles and the scene is built, but Play has not been pressed yet). |
+| 9 | **Live heat check** | Hana | After `/calibrate`: sidebar → **Live heat**, look around a screen and check the heat follows your eyes. |
 
 # Phase II tasks
 

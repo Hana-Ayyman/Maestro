@@ -38,7 +38,7 @@ from hand_poses import (FINGER_NAMES, INDEX_TIP, MODE_SWITCH, StaticPoseDetector
                         hand_size)
 from skeleton_tracker import SkeletonTracker
 from socket_client import MaestroClient
-from video_stream import CameraReader, FrameStream
+from video_stream import CameraReader, FrameStream, VirtualCam
 
 from vision.pipeline import STAGE_NAMES, Pipeline
 
@@ -80,6 +80,8 @@ def parse_args():
     p.add_argument("--no-builtin", action="store_true", help="use only recorded arm templates")
     p.add_argument("--window", action="store_true", help="also show the preview in an OpenCV window")
     p.add_argument("--stream-port", type=int, default=8766, help="port of the preview stream for the web app")
+    p.add_argument("--no-virtual-cam", action="store_true",
+                   help="do not feed the virtual camera (used by the Unity / Vuforia scene)")
     # Phase IV camera features (vision/pipeline.py), all on by default
     for name in STAGE_NAMES:
         p.add_argument(f"--no-{name}", action="store_true", help=f"turn off the Phase IV {name} stage")
@@ -174,11 +176,15 @@ def main():
     print(f"Loaded {len(arm_classifier.templates)} air gesture templates ({args.recognizer})")
 
     state = {"mode": args.mode, "requested": None, "server": ""}
+    stream = FrameStream(port=args.stream_port).start()
+    print(f"Camera preview: http://127.0.0.1:{args.stream_port}/stream")
 
     def on_message(message):        # runs on the socket thread
         data = message.get("data", {})
         if vision is not None:
             vision.on_message(message)      # calibration, ui_state (AR song, gaze calibration per user)
+        if message.get("type") == "ui_state":
+            stream.set_track(data.get("track"))     # /state, for the Unity / Vuforia scene
         if message.get("type") == "load_content":
             state["server"] = f"server: {data.get('screen')} / {data.get('action', '-')}"
         elif message.get("type") == "set_mode" and data.get("mode") in MODES:
@@ -194,8 +200,8 @@ def main():
             print(f"[vision] {msg_type} {data}")
 
     vision = Pipeline.build(vision_send, [n for n in STAGE_NAMES if not getattr(args, f"no_{n}")])
-    stream = FrameStream(port=args.stream_port).start()
-    print(f"Camera preview: http://127.0.0.1:{args.stream_port}/stream")
+    # The Unity / Vuforia scene cannot open the webcam either: it reads this virtual camera.
+    vcam = None if args.no_virtual_cam or args.video else VirtualCam()
     was_connected = False
 
     def set_mode(mode):
@@ -221,9 +227,14 @@ def main():
     overlay = {"snap": None}
 
     def on_frame(raw):              # runs on the camera thread
+        if vcam:
+            vcam.send(raw)          # raw: not mirrored, nothing drawn on it
+        stream.frame_size = (raw.shape[1], raw.shape[0])
         snap = overlay["snap"]
         if snap and stream.ready():
-            stream.publish(vision.draw(render(raw.copy(), snap, tracker, False)))
+            frame = raw.copy()
+            stream.ar_overlay.draw(frame)       # the Unity / Vuforia objects, before mirroring
+            stream.publish(vision.draw(render(frame, snap, tracker, False)))
 
     cap = PacedVideo(args.video) if args.video else cv2.VideoCapture(args.camera)
     camera = CameraReader(cap, on_frame).start()
@@ -246,6 +257,8 @@ def main():
                 state["requested"] = None
             if client and client.connected and not was_connected:
                 client.send("mode_changed", {"mode": state["mode"]})
+            if was_connected and not client.connected:
+                stream.set_track(None)      # server gone: /state must not keep saying "playing"
             was_connected = bool(client and client.connected)
 
             # Presence (context input): someone in front of the camera or not.
@@ -321,6 +334,8 @@ def main():
     finally:
         vision.stop()
         camera.stop()
+        if vcam:
+            vcam.close()
         cap.release()
         cv2.destroyAllWindows()
         stream.close()

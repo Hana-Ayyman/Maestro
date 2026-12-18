@@ -2,6 +2,8 @@
  * Gaze heatmap: each sample adds a Gaussian blob (radius in stage pixels); the sum is
  * normalised and coloured transparent → blue → green → yellow → red. Drawn on a canvas the
  * size of the 1440 x 900 stage. Computed on a 1/4-size grid, which is plenty for a heatmap.
+ * With fullScale (the live layer), red means that many samples on one spot, instead of
+ * "the hottest spot of this picture", so a glance stays faint and a long look turns red.
  */
 export interface Point { x: number; y: number }
 
@@ -40,14 +42,15 @@ export function heatGrid(points: Point[], width = 1440, height = 900, radius = 4
   return { grid, gw, gh, cell }
 }
 
-export function renderHeatmap(canvas: HTMLCanvasElement, points: Point[], radius = 40) {
+export function renderHeatmap(canvas: HTMLCanvasElement, points: Point[], radius = 40, fullScale?: number) {
   const { width, height } = canvas
   const { grid, gw, gh, cell } = heatGrid(points, width, height, radius)
   let max = 0
   for (const v of grid) max = Math.max(max, v)
+  const scale = fullScale ?? max
   const small = new ImageData(gw, gh)
   for (let i = 0; i < grid.length; i++) {
-    const [r, g, b, a] = max ? colour(grid[i] / max) : [0, 0, 0, 0]
+    const [r, g, b, a] = scale ? colour(Math.min(1, grid[i] / scale)) : [0, 0, 0, 0]
     small.data.set([r, g, b, a], i * 4)
   }
   const tmp = document.createElement('canvas')
