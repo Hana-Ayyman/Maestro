@@ -2,7 +2,7 @@
 //
 // Two printed cards are the two surfaces (StreamingAssets/Cards, made by unity/make_cards.py):
 //   card-record.png   -> a vinyl record lying on the card; its label shows the current song
-//   card-speaker.png  -> a speaker standing on the card
+//   card-speaker.png  -> a speaker lying on the card, cones facing up
 // Each object is a child of its card's Image Target, so it moves, tilts and scales with the
 // card (also when the card rests on a hand). Both cards can be in view at once.
 // The record spins and the speaker pulses only while Maestro is playing: the play state is
@@ -171,17 +171,19 @@ public class MaestroAR : MonoBehaviour
         var root = new GameObject("Speaker").transform;
         root.SetParent(card, false);
 
-        Vector3 box = new Vector3(w * 0.55f, w * 0.85f, w * 0.40f);
+        // The speaker lies on its back, so its front (the cones) faces up out of the card:
+        // towards the camera when the card is held up to it, which is how cards are shown.
+        Vector3 box = new Vector3(w * 0.55f, w * 0.30f, w * 0.85f);
         Transform cabinet = Primitive(PrimitiveType.Cube, root, "Cabinet", SpeakerBox);
         cabinet.localScale = box;
-        cabinet.localPosition = new Vector3(0, box.y / 2, 0);              // standing on the card
+        cabinet.localPosition = new Vector3(0, box.y / 2, 0);
 
-        // The front is the side towards the bottom edge of the card (-Z), where the viewer is.
-        float front = -box.z / 2 - 0.0015f;
-        speakerCone = FrontDisc(root, "Woofer", w * 0.40f, new Vector3(0, box.y * 0.36f, front), SpeakerCone);
+        float front = box.y + 0.0006f;
+        speakerCone = Disc(root, "Woofer", w * 0.40f, front, SpeakerCone);
+        speakerCone.localPosition = new Vector3(0, front, -box.z * 0.20f);
         coneScale = speakerCone.localScale;
-        FrontDisc(root, "WooferCap", w * 0.14f, new Vector3(0, box.y * 0.36f, front - 0.0015f), SpeakerBox);
-        FrontDisc(root, "Tweeter", w * 0.16f, new Vector3(0, box.y * 0.78f, front), LabelPurple);
+        Disc(root, "WooferCap", w * 0.14f, front + 0.0012f, SpeakerBox).localPosition = new Vector3(0, front + 0.0012f, -box.z * 0.20f);
+        Disc(root, "Tweeter", w * 0.16f, front, LabelPurple).localPosition = new Vector3(0, front, box.z * 0.30f);
     }
 
     /// A flat disc lying on the card (Unity's cylinder is 1 wide and 2 high).
@@ -190,16 +192,6 @@ public class MaestroAR : MonoBehaviour
         Transform t = Primitive(PrimitiveType.Cylinder, parent, name, colour);
         t.localScale = new Vector3(diameter, 0.0005f, diameter);
         t.localPosition = new Vector3(0, y, 0);
-        return t;
-    }
-
-    /// A flat disc standing upright, facing the front (-Z).
-    Transform FrontDisc(Transform parent, string name, float diameter, Vector3 position, Color colour)
-    {
-        Transform t = Primitive(PrimitiveType.Cylinder, parent, name, colour);
-        t.localRotation = Quaternion.Euler(90, 0, 0);
-        t.localScale = new Vector3(diameter, 0.001f, diameter);
-        t.localPosition = position;
         return t;
     }
 

@@ -15,6 +15,17 @@ public static class MaestroSceneSetup
     public const string ScenePath = "Assets/Maestro/MaestroAR.unity";
     public const string VirtualCamera = "OBS Virtual Camera";
 
+    /// Opens the scene and presses Play. Menu: Maestro > Play AR scene. From a command line
+    /// (no clicking in Unity at all):
+    ///   Unity.exe -projectPath unity/MaestroAR -executeMethod MaestroSceneSetup.Play
+    [MenuItem("Maestro/Play AR scene")]
+    public static void Play()
+    {
+        if (EditorApplication.isPlaying) return;
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        EditorApplication.EnterPlaymode();
+    }
+
     [MenuItem("Maestro/Create AR scene")]
     public static void CreateScene()
     {

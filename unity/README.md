@@ -5,11 +5,11 @@ Two printed cards are two surfaces. Show a card to the webcam and its object app
 | Card | Object | While Maestro plays |
 |---|---|---|
 | `card-record.png` | A vinyl record lying on the card. Its label shows the current song. | It spins at 33⅓ rpm |
-| `card-speaker.png` | A speaker standing on the card | Its cone pulses |
+| `card-speaker.png` | A speaker lying on the card, cones facing up | Its cone pulses |
 
 Both cards can be in view at once. When Maestro is paused, or not running, both objects are still and the label reads "Maestro".
 
-**Status (18 Dec 2026):** first run done in Unity 6000.0.63f1 with Vuforia 11.4.4. Vuforia reads Maestro's virtual camera, and both cards are found and get their objects (shown on a phone screen). An object now disappears with its card (fixed and re-run). **Not yet checked:** printed cards, and the record spinning / speaker pulsing with the full Maestro app running. Known limit: a card shown on a phone screen is only found when it roughly faces the camera; see "At the demo".
+**Status (19 Dec 2026):** runs in Unity 6000.0.63f1 with Vuforia 11.4.4, started by `start-maestro.bat`. Vuforia reads Maestro's virtual camera, both cards are found, and the objects are drawn into the camera card of the Maestro web app (picture: `docs/images/ar-vuforia-two-cards.jpg`, made with a synthetic camera picture of the two cards). An object disappears with its card. **Not yet checked:** printed cards. Known limit: a card shown on a phone screen is only found when it roughly faces the camera; see "At the demo".
 
 ## How it fits with Maestro
 
@@ -50,8 +50,8 @@ Versions used: **Vuforia Engine 11.4.4** with **Unity 6.0 LTS, 6000.0.63f1** (Vu
 
 ## First check (10 minutes)
 
-7. Run `start-maestro.bat` and wait for the app. Then press **Play** in Unity.
-   - The Game view shows the webcam picture. If it does, the virtual camera works.
+7. Run `start-maestro.bat` and wait for the app. It also starts Unity with the scene already playing (about a minute; nothing to click). Leave the Unity window open behind the app: do not minimise it. To start the scene by hand instead: menu **Maestro → Play AR scene**.
+   - Watch the **camera card** in the Maestro app (top right). The objects are drawn there. Unity's Game view shows the same camera picture.
    - Hold up the record card: the record lies on it. Tilt and move the card: the record follows.
    - Hold up the speaker card as well: both objects show at once.
    - Play a song in Maestro: the record spins, the speaker pulses, and the label shows the song. Pause: both stop.
@@ -60,6 +60,8 @@ Versions used: **Vuforia Engine 11.4.4** with **Unity 6.0 LTS, 6000.0.63f1** (Vu
 
 | What you see | What to do |
 |---|---|
+| *Failed to initialize Vuforia Engine* (`DRIVER_CONFIG_LOAD_ERROR`, "Failed to open dynamic library UnityDriver.dll" in the Editor log) | Unity had not loaded Vuforia's camera driver after a fresh start. `Assets/Maestro/VuforiaDriverPreload.cs` now loads it before Play; the Console should say *Vuforia camera driver loaded*. If it warns instead, run `python unity/add_vuforia.py` again. |
+| Objects show in Unity but not in the app's camera card | Unity must be playing and not minimised, and Maestro must be running (`http://127.0.0.1:8766/state` answers). `stop-maestro.bat`, then `start-maestro.bat`. |
 | The gesture window prints `virtual camera OFF (…)` | OBS Studio or `pyvirtualcam` is missing: step 1. Maestro itself still works without it. |
 | The OBS virtual camera is not in the *Camera Device* list, or the Game view is black | **Plan B:** Windows Settings → Bluetooth & devices → Cameras → your webcam → turn on the option that lets several apps use the camera at once; then choose the real webcam as *Camera Device*. **Plan C:** close the "Maestro - gesture camera" window while you show the AR, and choose the real webcam (gestures and gaze are off meanwhile). |
 | The camera shows, but no object appears on a card | Check the license key (Unity's Console says so if it is missing), better light, card flat and closer. The Console also prints an error if a card picture is missing. |
@@ -69,9 +71,9 @@ Versions used: **Vuforia Engine 11.4.4** with **Unity 6.0 LTS, 6000.0.63f1** (Vu
 
 ## At the demo
 
-- **Showing the speaker.** Its cone is on the front of the box, the side towards the card's bottom edge. Lay the card flat (on the table or your palm) with its bottom edge towards the camera, so the camera sees the front. Held up facing the camera, you see the top of the box.
+- **Showing the speaker.** It lies on its back with the cones facing up out of the card, so hold the card up facing the camera, like the record.
 - **Holding a card.** The gesture module still sees the hand under a card, and an open palm means play / pause. Rest the card on the palm so it covers it, or hold it by the edge, if playback toggles when you show a card.
-- **Two windows.** Keep the web app maximised (gaze is calibrated to it). Switch to Unity with Alt+Tab, or put Unity on a second monitor if there is one.
+- **Two windows.** Keep the web app maximised (gaze is calibrated to it) and watch its camera card. Unity only has to stay open behind it. `stop-maestro.bat` closes the Unity it started.
 - **Tilt.** Vuforia loses a card that is tilted too far away from the camera, and a phone screen is worse than paper (glare, and the picture is small). Use the printed 12 cm matte cards, and keep the card tilted towards the camera rather than fully flat under it.
 - **Range.** If a card is lost at arm's length, hold it closer or print it larger (and set **Card Width Metres** on the `MaestroAR` object to the new printed width).
-- The old floating record in the app's camera card is turned off (`--no-ar` in `start-maestro.bat`); this scene is the AR.
+- The old floating record is turned off (`--no-ar` in `start-maestro.bat`); the objects in the app's camera card come from this scene. Text on the record's label reads mirrored there, because the camera card is a mirror view.
