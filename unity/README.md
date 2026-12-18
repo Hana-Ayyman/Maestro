@@ -9,7 +9,7 @@ Two printed cards are two surfaces. Show a card to the webcam and its object app
 
 Both cards can be in view at once. When Maestro is paused, or not running, both objects are still and the label reads "Maestro".
 
-**Status (18 Dec 2026):** the script compiles in Unity 6000.0.63f1 with Vuforia 11.4.4, the scene is built, and Maestro's virtual camera works (Python opens *OBS Virtual Camera* and sends frames). **Not yet done:** pressing Play, which needs a Vuforia license key. So Vuforia reading the virtual camera, and the look of the two objects on the cards, are still unverified. If something is off, see "If it does not work" below; it includes two other ways to give Vuforia the camera.
+**Status (18 Dec 2026):** first run done in Unity 6000.0.63f1 with Vuforia 11.4.4. Vuforia reads Maestro's virtual camera, and both cards are found and get their objects (shown on a phone screen). Fixed after that run: an object stayed in the air after its card was taken away. **Not yet checked:** the fix itself, printed cards, and the record spinning / speaker pulsing with the full Maestro app running. Known limit: a card shown on a phone screen is only found when it roughly faces the camera; see "At the demo".
 
 ## How it fits with Maestro
 
@@ -72,5 +72,6 @@ Versions used: **Vuforia Engine 11.4.4** with **Unity 6.0 LTS, 6000.0.63f1** (Vu
 - **Showing the speaker.** Its cone is on the front of the box, the side towards the card's bottom edge. Lay the card flat (on the table or your palm) with its bottom edge towards the camera, so the camera sees the front. Held up facing the camera, you see the top of the box.
 - **Holding a card.** The gesture module still sees the hand under a card, and an open palm means play / pause. Rest the card on the palm so it covers it, or hold it by the edge, if playback toggles when you show a card.
 - **Two windows.** Keep the web app maximised (gaze is calibrated to it). Switch to Unity with Alt+Tab, or put Unity on a second monitor if there is one.
+- **Tilt.** Vuforia loses a card that is tilted too far away from the camera, and a phone screen is worse than paper (glare, and the picture is small). Use the printed 12 cm matte cards, and keep the card tilted towards the camera rather than fully flat under it.
 - **Range.** If a card is lost at arm's length, hold it closer or print it larger (and set **Card Width Metres** on the `MaestroAR` object to the new printed width).
 - The old floating record in the app's camera card is turned off (`--no-ar` in `start-maestro.bat`); this scene is the AR.

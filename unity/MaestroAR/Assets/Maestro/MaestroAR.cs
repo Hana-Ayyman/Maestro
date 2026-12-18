@@ -96,7 +96,11 @@ public class MaestroAR : MonoBehaviour
             return null;
         }
         // Shows the children while the card is tracked and hides them when it is lost.
-        target.gameObject.AddComponent<DefaultObserverEventHandler>();
+        // "Tracked" only: by default the handler also keeps an object up while Vuforia merely
+        // remembers where the card was (EXTENDED_TRACKED), so with a webcam, which never moves,
+        // the object stayed in the air after its card was taken away.
+        var handler = target.gameObject.AddComponent<DefaultObserverEventHandler>();
+        handler.StatusFilter = DefaultObserverEventHandler.TrackingStatusFilter.Tracked;
         return target.transform;
     }
 
