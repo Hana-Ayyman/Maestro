@@ -8,16 +8,20 @@
 // The record spins and the speaker pulses only while Maestro is playing: the play state is
 // polled from the gesture module (GET http://127.0.0.1:8766/state).
 //
+// The objects are shown in the Maestro web app, not only here: about 15 times a second this
+// renders just the two objects on a transparent background, at the camera frame's size, and
+// posts that picture to the gesture module (POST /overlay), which draws it into the app's
+// camera card. So this window only has to be open and playing, behind the app.
+//
 // The camera picture comes from Maestro, not from the webcam itself: the gesture module owns
 // the webcam and republishes it as a virtual camera, which is chosen in
 // Vuforia Configuration > Play Mode > Camera Device. Setup: unity/README.md.
 //
 // Attach this to an empty GameObject in a scene that has a Vuforia AR Camera.
-// Written against the Vuforia Engine 11.4 documentation WITHOUT being run in Unity (no Unity on
-// the build PC). It assumes the usual Image Target frame: the card lies in the local X-Z plane,
-// local +Y points up out of the card, and one unit is one metre. If the objects come out
-// lying on their side or at the wrong size, that assumption is the first thing to check.
+// It assumes the usual Image Target frame: the card lies in the local X-Z plane, local +Y
+// points up out of the card, and one unit is one metre.
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -26,6 +30,10 @@ using Vuforia;
 public class MaestroAR : MonoBehaviour
 {
     public string stateUrl = "http://127.0.0.1:8766/state";
+    [Tooltip("Where the rendered objects are sent, to appear in the Maestro app's camera card.")]
+    public string overlayUrl = "http://127.0.0.1:8766/overlay";
+    [Tooltip("Overlay pictures sent per second.")]
+    public float overlayFps = 15f;
     [Tooltip("Printed width of each card, in metres.")]
     public float cardWidthMetres = 0.12f;
     [Tooltip("Size of the song text on the record's label. Tune in the editor if it does not fit.")]
@@ -33,6 +41,7 @@ public class MaestroAR : MonoBehaviour
 
     const float RecordDegPerSecond = 33.333f * 360f / 60f;      // 33 1/3 rpm
     const float PollSeconds = 0.5f;
+    const int OverlayLayer = 8;                                  // only the two objects are on it
     static readonly Color Vinyl = new Color(0.09f, 0.09f, 0.10f);
     static readonly Color Groove = new Color(0.23f, 0.22f, 0.25f);
     static readonly Color LabelPurple = new Color32(0x7C, 0x5C, 0xFF, 0xFF);   // the Maestro gesture colour
@@ -40,7 +49,7 @@ public class MaestroAR : MonoBehaviour
     static readonly Color SpeakerCone = new Color(0.55f, 0.55f, 0.60f);
 
     [System.Serializable]
-    class PlayState { public bool playing; public string title; public string artist; }
+    class PlayState { public bool playing; public string title; public string artist; public int width; public int height; }
 
     bool playing;
     string shownLabel;
@@ -49,6 +58,15 @@ public class MaestroAR : MonoBehaviour
     TextMesh labelText;
     Transform speakerCone;
     Vector3 coneScale;
+
+    // the overlay sent to Maestro
+    readonly List<ImageTargetBehaviour> targets = new List<ImageTargetBehaviour>();
+    Camera arCamera, overlayCamera;
+    RenderTexture overlayTexture;
+    Texture2D overlayPixels;
+    int frameWidth = 640, frameHeight = 480;                     // Maestro's camera frame; updated from /state
+    float nextOverlayTime;
+    bool sendingOverlay;
 
     void Awake()
     {
@@ -76,6 +94,10 @@ public class MaestroAR : MonoBehaviour
         Transform speaker = CreateTarget("card-speaker.png", "MaestroSpeaker");
         if (speaker != null) BuildSpeaker(speaker);
         SetLabel("Maestro", "");
+        foreach (ImageTargetBehaviour target in targets)
+            foreach (Transform t in target.GetComponentsInChildren<Transform>(true))
+                if (t != target.transform) t.gameObject.layer = OverlayLayer;
+        CreateOverlayCamera();
     }
 
     /// An Image Target made at runtime from a card picture (Vuforia "Instant Image Target").
@@ -101,6 +123,7 @@ public class MaestroAR : MonoBehaviour
         // the object stayed in the air after its card was taken away.
         var handler = target.gameObject.AddComponent<DefaultObserverEventHandler>();
         handler.StatusFilter = DefaultObserverEventHandler.TrackingStatusFilter.Tracked;
+        targets.Add(target);
         return target.transform;
     }
 
@@ -190,6 +213,82 @@ public class MaestroAR : MonoBehaviour
         return go.transform;
     }
 
+    // -- the objects, sent to the Maestro app -------------------------------------------------
+
+    /// A second camera at the AR camera's place that sees only the two objects, with a
+    /// transparent background. It renders on demand into a texture the size of Maestro's frame.
+    void CreateOverlayCamera()
+    {
+        arCamera = VuforiaBehaviour.Instance.GetComponent<Camera>();
+        var go = new GameObject("MaestroOverlayCamera");
+        go.transform.SetParent(arCamera.transform, false);
+        overlayCamera = go.AddComponent<Camera>();
+        overlayCamera.enabled = false;                           // rendered by hand, in LateUpdate
+        overlayCamera.clearFlags = CameraClearFlags.SolidColor;
+        overlayCamera.backgroundColor = new Color(0, 0, 0, 0);
+        overlayCamera.cullingMask = 1 << OverlayLayer;
+        overlayCamera.nearClipPlane = arCamera.nearClipPlane;
+        overlayCamera.farClipPlane = arCamera.farClipPlane;
+        overlayCamera.allowHDR = false;
+    }
+
+    bool AnyCardTracked()
+    {
+        foreach (ImageTargetBehaviour target in targets)
+            if (target != null && target.TargetStatus.Status == Status.TRACKED) return true;
+        return false;
+    }
+
+    /// Vuforia sets the AR camera's projection for this window, where the camera picture is
+    /// scaled to fill the window and cropped. Maestro needs the objects over the whole,
+    /// uncropped camera frame: the same lens, at the frame's own shape.
+    static Matrix4x4 FullFrameProjection(Matrix4x4 p, float frameAspect)
+    {
+        float m00 = Mathf.Min(p.m00, p.m11 / frameAspect);
+        float m11 = m00 * frameAspect;
+        Matrix4x4 m = p;
+        m.m02 = p.m02 * m00 / p.m00;
+        m.m12 = p.m12 * m11 / p.m11;
+        m.m00 = m00;
+        m.m11 = m11;
+        return m;
+    }
+
+    void LateUpdate()
+    {
+        if (overlayCamera == null || sendingOverlay || Time.unscaledTime < nextOverlayTime) return;
+        if (!AnyCardTracked()) return;                           // nothing sent: Maestro drops the objects after 0.4 s
+        nextOverlayTime = Time.unscaledTime + 1f / Mathf.Max(overlayFps, 1f);
+
+        if (overlayTexture == null || overlayTexture.width != frameWidth || overlayTexture.height != frameHeight)
+        {
+            if (overlayTexture != null) overlayTexture.Release();
+            overlayTexture = new RenderTexture(frameWidth, frameHeight, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            overlayPixels = new Texture2D(frameWidth, frameHeight, TextureFormat.RGBA32, false);
+        }
+        overlayCamera.projectionMatrix = FullFrameProjection(arCamera.projectionMatrix, (float)frameWidth / frameHeight);
+        overlayCamera.targetTexture = overlayTexture;
+        overlayCamera.Render();
+
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = overlayTexture;
+        overlayPixels.ReadPixels(new Rect(0, 0, frameWidth, frameHeight), 0, 0);
+        RenderTexture.active = previous;
+        StartCoroutine(SendOverlay(overlayPixels.EncodeToPNG()));
+    }
+
+    IEnumerator SendOverlay(byte[] png)
+    {
+        sendingOverlay = true;                                   // one at a time: never queue pictures
+        using (var request = new UnityWebRequest(overlayUrl, UnityWebRequest.kHttpVerbPOST))
+        {
+            request.uploadHandler = new UploadHandlerRaw(png) { contentType = "image/png" };
+            request.timeout = 1;
+            yield return request.SendWebRequest();               // a failure is ignored: the state poll reports Maestro being away
+        }
+        sendingOverlay = false;
+    }
+
     // -- play state from Maestro -------------------------------------------------------------
 
     IEnumerator PollState()
@@ -216,6 +315,7 @@ public class MaestroAR : MonoBehaviour
                     else Debug.LogWarning($"MaestroAR: no answer from {stateUrl}. Is Maestro running (start-maestro.bat)? Objects stay still until it is.");
                 }
                 playing = ok && state.playing;
+                if (ok && state.width > 0 && state.height > 0) { frameWidth = state.width; frameHeight = state.height; }
                 if (ok && !string.IsNullOrEmpty(state.title)) SetLabel(state.title, state.artist);
                 else SetLabel("Maestro", "");
             }

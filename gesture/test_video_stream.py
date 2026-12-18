@@ -10,7 +10,9 @@ import unittest
 
 import numpy as np
 
-from video_stream import CameraReader, FrameStream, VirtualCam
+import cv2
+
+from video_stream import ArOverlay, CameraReader, FrameStream, VirtualCam
 
 
 def free_port():
@@ -127,6 +129,83 @@ class StateTest(unittest.TestCase):
             self.assertEqual(self.get_state(stream), {"playing": True, "title": 'Snow "Drift" \u00e9', "artist": "Maestro"})
         finally:
             stream.close()
+
+
+def overlay_png(w=64, h=48, box=(10, 10, 30, 30), bgr=(0, 0, 255)):
+    """A transparent image with one opaque box, as the Unity scene sends it."""
+    img = np.zeros((h, w, 4), np.uint8)
+    x0, y0, x1, y1 = box
+    img[y0:y1, x0:x1] = (*bgr, 255)
+    return cv2.imencode(".png", img)[1].tobytes()
+
+
+class ArOverlayTest(unittest.TestCase):
+    """The Unity / Vuforia scene's objects, drawn into the camera preview."""
+
+    def test_objects_are_drawn_where_they_are_and_nowhere_else(self):
+        ov = ArOverlay()
+        self.assertTrue(ov.set_png(overlay_png(), now=10.0))
+        frame = np.full((48, 64, 3), 100, np.uint8)
+        ov.draw(frame, now=10.1)
+        self.assertEqual(frame[20, 20].tolist(), [0, 0, 255])      # inside the box: the object
+        self.assertEqual(frame[5, 5].tolist(), [100, 100, 100])    # outside: the camera picture
+        self.assertEqual(frame[20, 50].tolist(), [100, 100, 100])
+
+    def test_half_transparent_edge_blends(self):
+        img = np.zeros((48, 64, 4), np.uint8)
+        img[10:30, 10:30] = (0, 0, 100, 128)                       # premultiplied red, half covered
+        ov = ArOverlay()
+        ov.set_png(cv2.imencode(".png", img)[1].tobytes(), now=0.0)
+        frame = np.full((48, 64, 3), 100, np.uint8)
+        ov.draw(frame, now=0.0)
+        b, g, r = frame[20, 20].tolist()
+        self.assertTrue(48 <= b <= 52 and 48 <= g <= 52 and 148 <= r <= 152, (b, g, r))
+
+    def test_stale_overlay_is_not_drawn(self):
+        ov = ArOverlay()
+        ov.set_png(overlay_png(), now=10.0)
+        frame = np.full((48, 64, 3), 100, np.uint8)
+        ov.draw(frame, now=10.0 + ArOverlay.MAX_AGE + 0.1)         # Unity stopped sending
+        self.assertEqual(frame[20, 20].tolist(), [100, 100, 100])
+
+    def test_other_size_is_scaled_to_the_frame(self):
+        ov = ArOverlay()
+        ov.set_png(overlay_png(w=32, h=24, box=(5, 5, 15, 15)), now=0.0)
+        frame = np.full((48, 64, 3), 100, np.uint8)
+        ov.draw(frame, now=0.0)
+        self.assertEqual(frame[20, 20].tolist(), [0, 0, 255])
+        self.assertEqual(frame[40, 50].tolist(), [100, 100, 100])
+
+    def test_bad_or_empty_images_are_ignored(self):
+        ov = ArOverlay()
+        self.assertFalse(ov.set_png(b"not a png", now=0.0))
+        self.assertFalse(ov.set_png(cv2.imencode(".png", np.zeros((8, 8, 3), np.uint8))[1].tobytes(), now=0.0))  # no alpha
+        self.assertTrue(ov.set_png(overlay_png(box=(0, 0, 0, 0)), now=0.0))     # fully transparent: nothing to draw
+        frame = np.full((48, 64, 3), 100, np.uint8)
+        ov.draw(frame, now=0.0)
+        self.assertTrue((frame == 100).all())
+
+    def post(self, stream, body):
+        with socket.create_connection(stream.address, timeout=3) as s:
+            s.sendall(b"POST /overlay HTTP/1.1\r\nHost: x\r\nContent-Type: image/png\r\n"
+                      + f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
+            return s.recv(200)
+
+    def test_post_overlay_reaches_the_preview(self):
+        stream = FrameStream(port=free_port()).start()
+        try:
+            self.assertTrue(self.post(stream, overlay_png()).startswith(b"HTTP/1.0 204"))
+            frame = np.full((48, 64, 3), 100, np.uint8)
+            stream.ar_overlay.draw(frame)
+            self.assertEqual(frame[20, 20].tolist(), [0, 0, 255])
+            self.assertTrue(self.post(stream, b"junk").startswith(b"HTTP/1.0 400"))
+        finally:
+            stream.close()
+
+    def test_state_reports_the_frame_size(self):
+        stream = FrameStream(port=free_port())
+        stream.frame_size = (640, 480)
+        self.assertEqual(json.loads(stream.state_json()), {"playing": False, "title": "", "artist": "", "width": 640, "height": 480})
 
 
 class FakeVirtualCamera:

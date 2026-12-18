@@ -229,9 +229,12 @@ def main():
     def on_frame(raw):              # runs on the camera thread
         if vcam:
             vcam.send(raw)          # raw: not mirrored, nothing drawn on it
+        stream.frame_size = (raw.shape[1], raw.shape[0])
         snap = overlay["snap"]
         if snap and stream.ready():
-            stream.publish(vision.draw(render(raw.copy(), snap, tracker, False)))
+            frame = raw.copy()
+            stream.ar_overlay.draw(frame)       # the Unity / Vuforia objects, before mirroring
+            stream.publish(vision.draw(render(frame, snap, tracker, False)))
 
     cap = PacedVideo(args.video) if args.video else cv2.VideoCapture(args.camera)
     camera = CameraReader(cap, on_frame).start()
