@@ -17,3 +17,6 @@
 /Packages/*.tgz
 # Vuforia's own importer, if someone imports the .unitypackage by hand
 /Assets/Editor/Migration/
+
+# Vuforia runtime cache
+/QCAR/

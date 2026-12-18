@@ -9,7 +9,7 @@ Two printed cards are two surfaces. Show a card to the webcam and its object app
 
 Both cards can be in view at once. When Maestro is paused, or not running, both objects are still and the label reads "Maestro".
 
-**Status (18 Dec 2026):** first run done in Unity 6000.0.63f1 with Vuforia 11.4.4. Vuforia reads Maestro's virtual camera, and both cards are found and get their objects (shown on a phone screen). Fixed after that run: an object stayed in the air after its card was taken away. **Not yet checked:** the fix itself, printed cards, and the record spinning / speaker pulsing with the full Maestro app running. Known limit: a card shown on a phone screen is only found when it roughly faces the camera; see "At the demo".
+**Status (18 Dec 2026):** first run done in Unity 6000.0.63f1 with Vuforia 11.4.4. Vuforia reads Maestro's virtual camera, and both cards are found and get their objects (shown on a phone screen). An object now disappears with its card (fixed and re-run). **Not yet checked:** printed cards, and the record spinning / speaker pulsing with the full Maestro app running. Known limit: a card shown on a phone screen is only found when it roughly faces the camera; see "At the demo".
 
 ## How it fits with Maestro
 
