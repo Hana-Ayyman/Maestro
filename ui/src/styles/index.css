@@ -150,5 +150,7 @@ body { overflow: hidden; }
 /* Phase IV gaze (R14): the item you look at grows a little, with a soft accent glow. */
 [data-gazed] { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .55), 0 10px 30px rgba(var(--accent-rgb), .25); position: relative; z-index: 3; transition: transform .18s ease, box-shadow .18s ease; }
 .side [data-gazed], .tl [data-gazed] { transform: none; }
+/* Live gaze heat: over the screens and overlays (modal 35), under the cursor, toasts and gaze dot. */
+.gaze-heat { position: absolute; inset: 0; width: 1440px; height: 900px; pointer-events: none; z-index: 38; opacity: .6; }
 .gaze-dot { position: absolute; z-index: 60; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(255,255,255,.55) 0, rgba(255,255,255,.15) 55%, transparent 70%); border: 2px solid rgba(255,255,255,.7); transition: left .06s linear, top .06s linear; }

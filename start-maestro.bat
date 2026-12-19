@@ -18,8 +18,16 @@ timeout /t 1 /nobreak >nul
 start "Maestro - context" /min cmd /k ""%PY%" context\context_module.py"
 start "Maestro - Bluetooth" /min cmd /k ""%PY%" bluetooth\bluetooth_module.py --verbose"
 start "Maestro - UI bridge" /min cmd /k ""%PY%" ui\bridge\ui_bridge.py"
-rem The gesture module also runs the Phase IV camera features (objects, face, emotion, gaze, AR).
-start "Maestro - gesture camera" /min cmd /k ""%PY%" gesture\gesture_module.py"
+rem The gesture module also runs the Phase IV camera features (objects, face, emotion, gaze).
+rem --no-ar: the AR is the Unity / Vuforia scene (unity\README.md), not the old floating record.
+start "Maestro - gesture camera" /min cmd /k ""%PY%" gesture\gesture_module.py --no-ar"
+rem The AR scene (unity\README.md): Unity + Vuforia, started already playing. It sends its objects
+rem to the camera card in the app, so its window only has to stay open behind the app (not minimised).
+rem Skipped when Unity or the Vuforia package is not installed, or a Unity editor is already open.
+set "UNITY=%ProgramFiles%\Unity 6000.0.63f1\Editor\Unity.exe"
+if exist "%UNITY%" if exist "unity\MaestroAR\Packages\com.ptc.vuforia.engine-11.4.4.tgz" (
+  tasklist /fi "imagename eq Unity.exe" 2>nul | find /i "Unity.exe" >nul || start "" "%UNITY%" -projectPath "%~dp0unity\MaestroAR" -executeMethod MaestroSceneSetup.Play
+)
 start "Maestro - web app" /min cmd /k "cd /d "%~dp0ui" && npm run dev"
 
 echo Starting Maestro...
