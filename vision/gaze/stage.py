@@ -83,7 +83,9 @@ class GazeStage:
     def on_message(self, msg):
         data = msg.get("data") or {}
         if msg.get("type") == "ui_state":
-            self._load_user(data.get("user_id"))
+            # An experiment signs in a shared profile, but the eyes are still the participant's.
+            if not data.get("experiment"):
+                self._load_user(data.get("user_id"))
             return []
         if msg.get("type") != "calibration":
             return []

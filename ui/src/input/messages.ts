@@ -78,6 +78,8 @@ export type UiStateMsg = Msg<'ui_state', {
   screen: Screen | null; user_id: string | null; playing: boolean; undo_open: boolean
   /** Phase IV: the AR record shows this song; CRUD rules use its playlist. */
   track?: { id: string; title: string; artist: string; playlist_id: string | null; playing: boolean } | null
+  /** An experiment runs under the shared profile: gaze keeps the participant's calibration. */
+  experiment?: boolean
 }>
 
 // Phase IV camera messages (sent by the gesture module's process, docs/message-format.json)

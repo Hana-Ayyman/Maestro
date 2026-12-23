@@ -253,6 +253,16 @@ def create_app(db_path=DEFAULT_DB, seed=True):
         return {"reset": True}
 
     # ---- gaze and experiments -----------------------------------------------------
+    def export_csvs():
+        """data/experiments/*.csv next to the database: what analysis/anova.py reads."""
+        out = Path(db_path).parent / "experiments"
+        try:
+            out.mkdir(exist_ok=True)
+            (out / "trials.csv").write_text(trials_csv(), encoding="utf-8")
+            (out / "sus.csv").write_text(sus_csv(), encoding="utf-8")
+        except OSError as e:      # e.g. open in Excel; the row is already in the database
+            print(f"could not write {out}: {e}")
+
     @app.post("/gaze/samples")
     def add_gaze(samples: list[GazeSample]):
         db.add_gaze([s.model_dump() for s in samples])
@@ -265,6 +275,7 @@ def create_app(db_path=DEFAULT_DB, seed=True):
     @app.post("/experiments/trials")
     def add_trial(t: Trial):
         db.add_trial(t.model_dump())
+        export_csvs()
         return {"stored": True}
 
     @app.get("/experiments/trials.csv", response_class=PlainTextResponse)
@@ -280,6 +291,7 @@ def create_app(db_path=DEFAULT_DB, seed=True):
     @app.post("/experiments/sus")
     def add_sus(s: Sus):
         db.add_sus(s.participant, s.condition, s.answers)
+        export_csvs()
         return {"stored": True}
 
     @app.get("/experiments/sus.csv", response_class=PlainTextResponse)
@@ -291,6 +303,7 @@ def create_app(db_path=DEFAULT_DB, seed=True):
             w.writerow([participant, condition] + answers)
         return out.getvalue()
 
+    export_csvs()
     return app
 
 

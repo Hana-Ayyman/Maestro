@@ -91,6 +91,24 @@ def test_save_and_load(tmp_path):
     assert np.allclose(other.predict(f), cal.predict(f))
 
 
+def test_experiment_keeps_the_participants_calibration(tmp_path):
+    rng = np.random.default_rng(1)
+    cal = GazeCalibration()
+    for p in CALIBRATION_POINTS:
+        for _ in range(5):
+            cal.add(features_for(p, rng), p)
+    cal.fit()
+    cal.save(tmp_path / "U1.json")
+    st = GazeStage(None, user_dir=tmp_path)
+    st.on_message({"type": "ui_state", "data": {"user_id": "U1"}})
+    mine = st.calibration
+    assert mine is not None
+    st.on_message({"type": "ui_state", "data": {"user_id": "U2", "experiment": True}})    # the shared profile
+    assert st.calibration is mine
+    st.on_message({"type": "ui_state", "data": {"user_id": "U2", "experiment": False}})   # really someone else
+    assert st.calibration is None
+
+
 def test_one_euro_reduces_jitter():
     rng = np.random.default_rng(2)
     f = OneEuro(min_cutoff=1.0, beta=0.007)

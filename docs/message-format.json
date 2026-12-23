@@ -582,6 +582,10 @@
           "type": "boolean",
           "description": "True if an undo toast is showing (fist within 3 s = undo)."
         },
+        "experiment": {
+          "type": "boolean",
+          "description": "Phase IV. True while an experiment session runs. It uses a shared profile, so the gaze stage keeps the participant's own calibration."
+        },
         "track": {
           "description": "Phase IV. The current song, for the AR record and the context CRUD rules.",
           "type": [

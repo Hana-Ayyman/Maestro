@@ -37,6 +37,7 @@ function sendUiState() {
     screen: s.currentScreen, user_id: s.activeUserId,
     playing: usePlayer.getState().playing, undo_open: useUi.getState().undoOpen(),
     track: currentTrack(),
+    experiment: !['off', 'done'].includes(useExperiment.getState().phase),
   }))
 }
 

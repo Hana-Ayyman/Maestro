@@ -89,6 +89,19 @@ def test_gaze_samples_roundtrip(client):
     assert rows == [{"user": "U2", "screen": "home", "condition": "", "x": 100.0, "y": 200.0, "ts": 1.0}]
 
 
+def test_experiment_data_survives_a_restart(tmp_path):
+    db = tmp_path / "m.db"
+    first = TestClient(create_app(db))
+    first.post("/experiments/trials", json={"participant": "P01", "condition": "hand", "order": 1, "task": "t",
+                                            "start_ts": 1, "end_ts": 2, "success": True})
+    first.post("/experiments/sus", json={"participant": "P01", "condition": "hand", "answers": [3] * 10})
+    again = TestClient(create_app(db))
+    for name in ("trials.csv", "sus.csv"):
+        text = again.get(f"/experiments/{name}").text
+        assert len(text.splitlines()) == 2
+        assert (tmp_path / "experiments" / name).read_text(encoding="utf-8") == text
+
+
 def test_guest_wipe(client):
     client.post("/users/guest/playlists", json={"name": "Temp", "art": 1})
     assert any(p["name"] == "Temp" for p in client.get("/users/guest/playlists").json())
