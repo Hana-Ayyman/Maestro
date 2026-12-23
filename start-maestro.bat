@@ -26,6 +26,8 @@ rem to the camera card in the app, so its window only has to stay open behind th
 rem Skipped when Unity or the Vuforia package is not installed, or a Unity editor is already open.
 set "UNITY=%ProgramFiles%\Unity 6000.0.63f1\Editor\Unity.exe"
 if exist "%UNITY%" if exist "unity\MaestroAR\Packages\com.ptc.vuforia.engine-11.4.4.tgz" (
+  rem Unity gets its licence from Unity Hub, and only while Hub is running: open Hub first.
+  powershell -NoProfile -Command "if (-not (Get-Process 'Unity Hub' -ErrorAction SilentlyContinue)) { $a = Get-StartApps 'Unity Hub' | Select-Object -First 1; if ($a) { Start-Process ('shell:AppsFolder\' + $a.AppID); for ($i = 0; $i -lt 20 -and -not (Get-Process Unity.Licensing.Client -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }; Start-Sleep 3 } }"
   tasklist /fi "imagename eq Unity.exe" 2>nul | find /i "Unity.exe" >nul || start "" "%UNITY%" -projectPath "%~dp0unity\MaestroAR" -executeMethod MaestroSceneSetup.Play
 )
 start "Maestro - web app" /min cmd /k "cd /d "%~dp0ui" && npm run dev"

@@ -61,6 +61,7 @@ Versions used: **Vuforia Engine 11.4.4** with **Unity 6.0 LTS, 6000.0.63f1** (Vu
 | What you see | What to do |
 |---|---|
 | *Failed to initialize Vuforia Engine* (`DRIVER_CONFIG_LOAD_ERROR`, "Failed to open dynamic library UnityDriver.dll" in the Editor log) | Unity had not loaded Vuforia's camera driver after a fresh start. `Assets/Maestro/VuforiaDriverPreload.cs` now loads it before Play; the Console should say *Vuforia camera driver loaded*. If it warns instead, run `python unity/add_vuforia.py` again. |
+| *No valid Unity Editor license found* | Unity Hub is closed or signed out. Unity gets its licence from Hub, only while Hub is running. Open Unity Hub, check that you are signed in, then restart Maestro. `start-maestro.bat` opens Hub by itself. |
 | Objects show in Unity but not in the app's camera card | Unity must be playing and not minimised, and Maestro must be running (`http://127.0.0.1:8766/state` answers). `stop-maestro.bat`, then `start-maestro.bat`. |
 | The gesture window prints `virtual camera OFF (…)` | OBS Studio or `pyvirtualcam` is missing: step 1. Maestro itself still works without it. |
 | The OBS virtual camera is not in the *Camera Device* list, or the Game view is black | **Plan B:** Windows Settings → Bluetooth & devices → Cameras → your webcam → turn on the option that lets several apps use the camera at once; then choose the real webcam as *Camera Device*. **Plan C:** close the "Maestro - gesture camera" window while you show the AR, and choose the real webcam (gestures and gaze are off meanwhile). |
