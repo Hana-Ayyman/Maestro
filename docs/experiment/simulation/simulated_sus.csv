@@ -1,0 +1,36 @@
+# SIMULATED DATA. These are not real participants.
+# 10 simulated participants (S01-S10) generated from one real pilot session (P01), seed 2026.
+# From the pilot: typical time per method and task, success and error rates per method, questionnaire answers.
+# Assumed, not measured: spread between people (SD 0.25 of log time), between trials (SD 0.3 of log time), and of each SUS answer (SD 0.8).
+# It demonstrates the analysis. Differences between methods repeat the pilot and say nothing about users in general.
+participant,condition,q1,q2,q3,q4,q5,q6,q7,q8,q9,q10
+S01,hand,5,5,4,4,4,5,4,5,5,5
+S01,maestro,5,5,5,5,5,4,4,5,5,5
+S01,gaze,5,2,4,1,4,1,3,2,5,3
+S02,maestro,4,5,5,5,4,4,5,4,5,5
+S02,gaze,5,3,5,1,5,1,5,1,3,3
+S02,hand,5,5,5,5,3,3,3,5,3,5
+S03,gaze,5,2,4,1,5,1,5,1,5,1
+S03,hand,5,4,5,4,3,5,4,5,5,5
+S03,maestro,5,5,5,5,5,4,4,5,5,5
+S04,hand,5,4,4,5,3,5,3,4,3,5
+S04,maestro,4,5,5,5,5,5,5,5,4,4
+S04,gaze,5,1,5,1,4,2,4,1,3,2
+S05,maestro,5,4,5,5,5,5,5,4,5,4
+S05,gaze,5,2,5,1,4,1,3,1,5,2
+S05,hand,4,5,4,5,4,5,4,4,3,5
+S06,gaze,5,1,5,2,5,2,5,1,5,3
+S06,hand,5,5,5,5,4,5,5,5,5,5
+S06,maestro,5,5,5,5,5,5,4,4,4,5
+S07,hand,5,5,4,5,4,5,3,5,5,4
+S07,maestro,5,4,4,4,5,5,5,5,4,5
+S07,gaze,5,4,5,1,3,1,5,1,3,2
+S08,maestro,5,5,4,5,5,5,4,4,5,4
+S08,gaze,4,2,5,1,5,2,4,4,5,3
+S08,hand,4,5,5,5,5,5,3,5,3,5
+S09,gaze,4,2,3,1,4,1,3,1,4,2
+S09,hand,5,5,4,5,4,4,4,5,4,5
+S09,maestro,5,4,5,5,5,5,5,5,5,4
+S10,hand,5,4,5,5,4,5,4,4,4,5
+S10,maestro,5,5,4,5,5,4,5,5,4,4
+S10,gaze,5,3,5,1,4,2,4,1,5,2

@@ -78,3 +78,22 @@ def test_refuses_with_one_participant(tmp_path):
 if __name__ == "__main__":
     import sys
     sys.exit(pytest.main([__file__, "-q"]))
+
+
+def test_simulated_data_is_labelled_everywhere(tmp_path):
+    from analysis import anova
+    from analysis.simulate import simulate
+    conds, tasks = ["hand", "maestro", "gaze"], ["play_playlist", "set_volume", "add_song", "delete_undo"]
+    trials, sus = tmp_path / "t.csv", tmp_path / "s.csv"
+    trials.write_text("participant,condition,order,task,start_ts,end_ts,duration_s,errors,undo_count,success\n" + "".join(
+        f"P01,{c},{i + 1},{k},0,{10 * (i + 1) + j},{10 * (i + 1) + j},0,0,1\n" for i, c in enumerate(conds) for j, k in enumerate(tasks)))
+    sus.write_text("participant,condition," + ",".join(f"q{i}" for i in range(1, 11)) + "\n"
+                   + "".join(f"P01,{c},4,2,4,2,4,2,4,2,4,2\n" for c in conds))
+    tp, sp = simulate(trials, sus, tmp_path / "sim")
+    assert all(p.read_text(encoding="utf-8").startswith("# SIMULATED") for p in (tp, sp))
+    assert "P01," not in tp.read_text(encoding="utf-8")
+    anova.run(tp, sp, tmp_path / "out")
+    text = (tmp_path / "out" / "results.md").read_text(encoding="utf-8")
+    assert text.startswith("# Maestro experiment: simulation study based on a pilot session") and "10 simulated participants (S01-S10) generated from one real pilot session" in text
+    with pytest.raises(SystemExit):
+        anova.run(tp, sp, anova.ROOT / "docs" / "experiment" / "results")

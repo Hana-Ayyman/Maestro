@@ -50,6 +50,15 @@ def is_fake(*paths):
     return any(Path(p).read_text(encoding="utf-8").startswith("# FAKE") for p in paths)
 
 
+def simulated_note(*paths):
+    """The "#" lines of analysis/simulate.py's files (what is simulated and assumed), or []."""
+    for p in paths:
+        text = Path(p).read_text(encoding="utf-8")
+        if text.startswith("# SIMULATED"):
+            return [line[2:] for line in text.splitlines() if line.startswith("# ")]
+    return []
+
+
 def load(trials_csv, sus_csv):
     """One row per participant x method: time, errors, sus, success rate."""
     t = _read(trials_csv)
@@ -124,7 +133,7 @@ def _sentence(res):
     return s
 
 
-def _figure(df, dv, out):
+def _figure(df, dv, out, simulated):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -136,20 +145,25 @@ def _figure(df, dv, out):
         ax.scatter([i] * len(x), x, color="#7C5CFF", s=14, zorder=3)
     ax.set_ylabel(DVS[dv][0])
     ax.set_title(f"{DVS[dv][0]} by input method")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.05, 1, 1) if simulated else None)
+    if simulated:
+        fig.text(0.5, 0.015, "Simulated data, based on one pilot session", ha="center", fontsize=8, color="#555")
     fig.savefig(out / f"fig_{dv}.png")
     plt.close(fig)
 
 
-def report(results, df, out, fake):
-    lines = ["# Maestro experiment: results", ""]
+def report(results, df, out, fake, simulated):
+    lines = ["# Maestro experiment: " + ("simulation study based on a pilot session" if simulated else "results"), ""]
+    if simulated:
+        lines += ["**Data.** " + " ".join(simulated[1:]), ""]
     if fake:
         lines += ["> **FAKE DATA. This file was generated from test data and must not be used in the report.**", ""]
     n = results[0]["n"]
-    lines += [f"One-way repeated-measures ANOVA, within-subjects factor *input method* (3 levels), n = {n} participants, α = {ALPHA}.",
+    lines += [f"One-way repeated-measures ANOVA, within-subjects factor *input method* (3 levels), n = {n} {'simulated ' if simulated else ''}participants, α = {ALPHA}.",
               "Protocol: [protocol.md](../protocol.md).", ""]
     if n < 10:
-        lines += [f"> Note: only {n} participants so far (the protocol plans 10).", ""]
+        lines += [f"> Note: the time analysis uses {n} of the simulated participants; the others completed no task with one of the methods." if simulated
+                  else f"> Note: only {n} participants so far (the protocol plans 10).", ""]
     for res in results:
         dv = res["dv"]
         title, how = DVS[dv]
@@ -168,7 +182,7 @@ def report(results, df, out, fake):
         normal = all(p >= ALPHA for p in res["normality"].values())
         lines += ["", f"Friedman test (non-parametric check): χ²(2) = {res['friedman_chi2']:.2f}, {_p(res['friedman_p'])}"
                   + ("" if normal else " — normality was violated for at least one method, so this result is reported alongside the ANOVA."), "",
-                  f"**Result.** {_sentence(res)}", "", f"![{title}](fig_{dv}.png)", ""]
+                  f"**{'Simulated result' if simulated else 'Result'}.** {_sentence(res)}", "", f"![{title}](fig_{dv}.png)", ""]
     sr = df.groupby("condition")["success_rate"].mean()
     lines += ["## Task success", "", "| Method | Tasks completed |", "|---|---|"]
     lines += [f"| {LABELS[c]} | {100 * sr.get(c, float('nan')):.0f} % |" for c in CONDITIONS]
@@ -185,12 +199,15 @@ def run(trials_csv, sus_csv, out, allow_fake=True):
     fake = is_fake(trials_csv, sus_csv)
     if fake and not allow_fake:
         sys.exit("These are FAKE data files (first line '# FAKE'). Use the real experiment CSVs.")
+    simulated = simulated_note(trials_csv, sus_csv)
     out = Path(out)
+    if simulated and out.resolve() == (ROOT / "docs" / "experiment" / "results").resolve():
+        sys.exit("docs/experiment/results is for real sessions only. Use --out docs/experiment/simulation.")
     out.mkdir(parents=True, exist_ok=True)
     results = [analyze(df, dv) for dv in DVS]
     for dv in DVS:
-        _figure(df, dv, out)
-    report(results, df, out, fake)
+        _figure(df, dv, out, simulated)
+    report(results, df, out, fake, simulated)
     return results
 
 
@@ -201,6 +218,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "docs" / "experiment" / "results"))
     ap.add_argument("--allow-fake", action="store_true", help="only for trying the script on analysis/make_fake_data.py output")
     a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")      # η and χ crash a Windows code page
     for r in run(a.trials, a.sus, a.out, allow_fake=a.allow_fake):
         print(_sentence(r))
     print(f"wrote {Path(a.out) / 'results.md'}")
